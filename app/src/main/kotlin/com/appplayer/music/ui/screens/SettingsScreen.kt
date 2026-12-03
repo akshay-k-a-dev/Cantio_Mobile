@@ -1,5 +1,7 @@
 package com.appplayer.music.ui.screens
 
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,13 +17,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.ui.platform.LocalContext
-import android.content.Intent
-import com.appplayer.music.ui.theme.DarkSurface2
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.components.LiquidGlassIconButton
+import com.appplayer.music.ui.components.LiquidGlassSurface
+import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,7 +36,7 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollState = rememberScrollState()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
 
     var showQualityDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -44,164 +47,130 @@ fun SettingsScreen(
     var passwordChangeError by remember { mutableStateOf<String?>(null) }
     var passwordChangeSuccess by remember { mutableStateOf<String?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
-                )
+    val switchColors = SwitchDefaults.colors(
+        checkedThumbColor = AbyssOnSilver,
+        checkedTrackColor = SilverGray,
+        uncheckedThumbColor = PaleMist,
+        uncheckedTrackColor = AbyssSurfaceHigh,
+        uncheckedBorderColor = SteelBlue.copy(alpha = 0.4f)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AbyssNight)
+    ) {
+        // Atmospheric Dawn FM Top Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DeepAbyss.copy(alpha = 0.45f))
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LiquidGlassIconButton(
+                onClick = onBack,
+                icon = Icons.Default.ArrowBack,
+                contentDescription = "Back"
+            )
+            Text(
+                text = "Settings",
+                style = MaterialTheme.typography.headlineSmall,
+                color = MistInkPrimary
             )
         }
-    ) { paddingValues ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(paddingValues)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            // Profile Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
+            // Floating Liquid Glass Profile Card
+            LiquidGlassSurface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp)
+                    .padding(bottom = 24.dp),
+                shape = RoundedCornerShape(24.dp),
+                elevation = 12.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp),
+                        .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(60.dp)
+                            .size(56.dp)
                             .clip(CircleShape)
-                            .background(NeonViolet),
+                            .background(Brush.linearGradient(listOf(DeepAbyss, SteelBlue))),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = (uiState.userProfile?.name ?: uiState.userProfile?.username ?: "?").take(1).uppercase(),
                             style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
+                            color = SilverGray
                         )
                     }
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = uiState.userProfile?.name ?: uiState.userProfile?.username ?: "User Profile",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MistInkPrimary
                         )
                         Text(
                             text = uiState.userProfile?.email ?: "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PaleMist
                         )
                     }
                     Button(
                         onClick = { viewModel.logout(onLogout) },
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SilverGray,
+                            contentColor = AbyssOnSilver
+                        )
                     ) {
-                        Text("Logout")
+                        Text("Logout", color = AbyssOnSilver)
                     }
                 }
             }
 
             // Playback Category
-            Text(
-                text = "Playback Settings",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Volume Normalization", style = MaterialTheme.typography.bodyLarge)
-                            Text("Maintain stable volume output", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = uiState.volumeNormalization,
-                            onCheckedChange = { viewModel.setVolumeNormalization(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Autoplay", style = MaterialTheme.typography.bodyLarge)
-                            Text("Play recommended tracks automatically", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = uiState.autoplay,
-                            onCheckedChange = { viewModel.setAutoplay(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .clickable { showQualityDialog = true },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Audio Quality", style = MaterialTheme.typography.bodyLarge)
-                            Text(uiState.audioQuality, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+            SettingsSectionLabel("Playback Settings")
+            SettingsTonalCard {
+                SettingsSwitchRow(
+                    title = "Volume Normalization",
+                    subtitle = "Maintain stable volume output",
+                    checked = uiState.volumeNormalization,
+                    onCheckedChange = { viewModel.setVolumeNormalization(it) },
+                    switchColors = switchColors
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Autoplay",
+                    subtitle = "Play recommended tracks automatically",
+                    checked = uiState.autoplay,
+                    onCheckedChange = { viewModel.setAutoplay(it) },
+                    switchColors = switchColors
+                )
+                SettingsDivider()
+                SettingsChevronRow(
+                    title = "Audio Quality",
+                    subtitle = uiState.audioQuality,
+                    onClick = { showQualityDialog = true }
+                )
             }
 
             // Storage & Cache Category
-            Text(
-                text = "Storage & Cache",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
+            SettingsSectionLabel("Storage & Cache")
+            SettingsTonalCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -210,209 +179,132 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Player Cache", style = MaterialTheme.typography.bodyLarge)
-                        Text(uiState.cacheSizeStr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Player Cache", style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+                        Text(uiState.cacheSizeStr, style = MaterialTheme.typography.bodySmall, color = PaleMist)
                     }
                     Spacer(Modifier.width(16.dp))
-                    Button(
+                    OutlinedButton(
                         onClick = { viewModel.clearCache() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red.copy(alpha = 0.8f))
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, StatusMutedCoral.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusMutedCoral)
                     ) {
-                        Text("Clear Cache", color = Color.White, maxLines = 1)
+                        Text("Clear Cache", maxLines = 1)
                     }
                 }
             }
 
             // Application Options
-            Text(
-                text = "Application Settings",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                            .clickable { showThemeDialog = true },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Theme", style = MaterialTheme.typography.bodyLarge)
-                            Text(uiState.theme, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Background Playback", style = MaterialTheme.typography.bodyLarge)
-                            Text("Keep audio streaming when screen is off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = uiState.backgroundPlayback,
-                            onCheckedChange = { viewModel.setBackgroundPlayback(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                        )
-                    }
-                }
+            SettingsSectionLabel("Application Settings")
+            SettingsTonalCard {
+                SettingsChevronRow(
+                    title = "Theme",
+                    subtitle = uiState.theme,
+                    onClick = { showThemeDialog = true }
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = "Background Playback",
+                    subtitle = "Keep audio streaming when screen is off",
+                    checked = uiState.backgroundPlayback,
+                    onCheckedChange = { viewModel.setBackgroundPlayback(it) },
+                    switchColors = switchColors
+                )
             }
 
             // Security & Account
-            Text(
-                text = "Security & Account",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp)
-                            .clickable {
-                                currentPassword = ""
-                                newPassword = ""
-                                passwordChangeError = null
-                                passwordChangeSuccess = null
-                                showChangePasswordDialog = true
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Change Password", style = MaterialTheme.typography.bodyLarge)
-                            Text("Update your account security credentials", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            SettingsSectionLabel("Security & Account")
+            SettingsTonalCard {
+                SettingsChevronRow(
+                    title = "Change Password",
+                    subtitle = "Update your account security credentials",
+                    onClick = {
+                        currentPassword = ""
+                        newPassword = ""
+                        passwordChangeError = null
+                        passwordChangeSuccess = null
+                        showChangePasswordDialog = true
                     }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp)
-                            .clickable {
-                                try {
-                                    val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://music-mu-p6h9.vercel.app/forgot-password"))
-                                    context.startActivity(intent)
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        "Reset your password on the browser and return to settings",
-                                        android.widget.Toast.LENGTH_LONG
-                                    ).show()
-                                } catch (e: Exception) {
-                                    android.widget.Toast.makeText(context, "Could not open browser", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Reset Password", style = MaterialTheme.typography.bodyLarge)
-                            Text("Recover access to your account via browser", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+                SettingsDivider()
+                SettingsChevronRow(
+                    title = "Reset Password",
+                    subtitle = "Recover access to your account via browser",
+                    onClick = {
+                        try {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://music-mu-p6h9.vercel.app/forgot-password")
+                            )
+                            context.startActivity(intent)
+                            android.widget.Toast.makeText(
+                                context,
+                                "Reset your password on the browser and return to settings",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        } catch (e: Exception) {
+                            android.widget.Toast.makeText(
+                                context,
+                                "Could not open browser",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
                         }
-                        Icon(imageVector = Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                }
+                )
             }
 
-            Spacer(Modifier.height(24.dp))
-
             // Nearby Device Management
-            Text(
-                text = "Nearby Device Management",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
+            SettingsSectionLabel("Nearby Device Management")
+            SettingsTonalCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                try {
+                                    val intent = Intent("com.android.settings.panel.action.MEDIA_OUTPUT").apply {
+                                        putExtra("com.android.settings.panel.extra.PACKAGE_NAME", context.packageName)
+                                    }
+                                    context.startActivity(intent)
+                                } catch (e: Exception) {
+                                    try {
+                                        context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                                    } catch (_: Exception) {
+                                    }
+                                }
+                            },
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Audio Output Destination", style = MaterialTheme.typography.bodyLarge)
-                            Text("Switch between speaker and bluetooth", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Audio Output Destination", style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+                            Text("Switch between speaker and bluetooth", style = MaterialTheme.typography.bodySmall, color = PaleMist)
                         }
-                        IconButton(onClick = {
-                            try {
-                                val intent = Intent("com.android.settings.panel.action.MEDIA_OUTPUT").apply {
-                                    putExtra("com.android.settings.panel.extra.PACKAGE_NAME", context.packageName)
-                                }
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                try {
-                                    context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
-                                } catch (e2: Exception) {
-                                    // ignore
-                                }
-                            }
-                        }) {
-                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Manage")
-                        }
+                        Icon(
+                            imageVector = Icons.Default.ChevronRight,
+                            contentDescription = "Manage",
+                            tint = PaleMist
+                        )
                     }
 
                     if (uiState.activeDevices.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("Active Output Devices:", style = MaterialTheme.typography.bodyMedium, color = NeonViolet)
+                        Spacer(Modifier.height(10.dp))
+                        Text("Active Output Devices:", style = MaterialTheme.typography.bodyMedium, color = SilverGray)
                         uiState.activeDevices.forEach { device ->
-                            Text("• $device", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, start = 8.dp))
+                            Text(
+                                text = "• $device",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PaleMist,
+                                modifier = Modifier.padding(top = 4.dp, start = 8.dp)
+                            )
                         }
                     }
                 }
             }
 
             // Equalizer
-            Text(
-                text = "Audio Equalizer",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
+            SettingsSectionLabel("Audio Equalizer")
+            SettingsTonalCard {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -420,13 +312,13 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Enable Equalizer", style = MaterialTheme.typography.bodyLarge)
-                            Text("Apply custom frequency adjustments", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Enable Equalizer", style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+                            Text("Apply custom frequency adjustments", style = MaterialTheme.typography.bodySmall, color = PaleMist)
                         }
                         Switch(
                             checked = uiState.eqEnabled,
                             onCheckedChange = { viewModel.setEqEnabled(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
+                            colors = switchColors
                         )
                     }
 
@@ -438,19 +330,27 @@ fun SettingsScreen(
                             val label = if (freqHz >= 1000) "${freqHz / 1000.0} kHz" else "$freqHz Hz"
                             val levelDb = levelMilliBels / 100
 
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                            Column(modifier = Modifier.padding(vertical = 6.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Text(label, style = MaterialTheme.typography.bodyMedium)
-                                    Text("${if (levelDb > 0) "+" else ""}$levelDb dB", style = MaterialTheme.typography.bodyMedium, color = NeonViolet)
+                                    Text(label, style = MaterialTheme.typography.bodyMedium, color = MistInkPrimary)
+                                    Text(
+                                        text = "${if (levelDb > 0) "+" else ""}$levelDb dB",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SilverGray
+                                    )
                                 }
                                 Slider(
                                     value = levelMilliBels.toFloat(),
                                     onValueChange = { viewModel.setEqBandLevel(index, it.toInt()) },
                                     valueRange = uiState.eqRange.first.toFloat()..uiState.eqRange.second.toFloat(),
-                                    colors = SliderDefaults.colors(thumbColor = NeonViolet, activeTrackColor = NeonViolet)
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = SilverGray,
+                                        activeTrackColor = SilverGray,
+                                        inactiveTrackColor = SteelBlue.copy(alpha = 0.3f)
+                                    )
                                 )
                             }
                         }
@@ -459,117 +359,51 @@ fun SettingsScreen(
             }
 
             // Smart Crossfade Settings
-            Text(
-                text = "Smart Crossfade (Beta)",
-                style = MaterialTheme.typography.labelLarge,
-                color = NeonViolet,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface2),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 24.dp)
-            ) {
+            SettingsSectionLabel("Smart Crossfade (Beta)")
+            SettingsTonalCard {
                 Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text("Smart Crossfade", style = MaterialTheme.typography.bodyLarge)
-                            Text("Seamless transition between songs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = uiState.smartCrossfade,
-                            onCheckedChange = { viewModel.setSmartCrossfade(it) },
-                            colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                        )
-                    }
+                    SettingsSwitchRow(
+                        title = "Smart Crossfade",
+                        subtitle = "Seamless transition between songs",
+                        checked = uiState.smartCrossfade,
+                        onCheckedChange = { viewModel.setSmartCrossfade(it) },
+                        switchColors = switchColors
+                    )
 
                     if (uiState.smartCrossfade) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("Dynamic Fade Length", style = MaterialTheme.typography.bodyLarge)
-                                Text("Adapt fade length based on music style", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = uiState.dynamicFadeLength,
-                                onCheckedChange = { viewModel.setDynamicFadeLength(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("Loudness Matching", style = MaterialTheme.typography.bodyLarge)
-                                Text("Balance track levels automatically", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = uiState.loudnessMatching,
-                                onCheckedChange = { viewModel.setLoudnessMatching(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("Gapless Playback", style = MaterialTheme.typography.bodyLarge)
-                                Text("Skip fade on continuous/live albums", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = uiState.gaplessPlayback,
-                                onCheckedChange = { viewModel.setGaplessPlayback(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("Analyze Tracks Automatically", style = MaterialTheme.typography.bodyLarge)
-                                Text("Optimize next transition in background", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(
-                                checked = uiState.analyzeSongsAuto,
-                                onCheckedChange = { viewModel.setAnalyzeSongsAuto(it) },
-                                colors = SwitchDefaults.colors(checkedThumbColor = NeonViolet, checkedTrackColor = NeonViolet.copy(alpha = 0.5f))
-                            )
-                        }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant, thickness = 0.5.dp)
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = "Dynamic Fade Length",
+                            subtitle = "Adapt fade length based on music style",
+                            checked = uiState.dynamicFadeLength,
+                            onCheckedChange = { viewModel.setDynamicFadeLength(it) },
+                            switchColors = switchColors
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = "Loudness Matching",
+                            subtitle = "Balance track levels automatically",
+                            checked = uiState.loudnessMatching,
+                            onCheckedChange = { viewModel.setLoudnessMatching(it) },
+                            switchColors = switchColors
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = "Gapless Playback",
+                            subtitle = "Skip fade on continuous/live albums",
+                            checked = uiState.gaplessPlayback,
+                            onCheckedChange = { viewModel.setGaplessPlayback(it) },
+                            switchColors = switchColors
+                        )
+                        SettingsDivider()
+                        SettingsSwitchRow(
+                            title = "Analyze Tracks Automatically",
+                            subtitle = "Optimize next transition in background",
+                            checked = uiState.analyzeSongsAuto,
+                            onCheckedChange = { viewModel.setAnalyzeSongsAuto(it) },
+                            switchColors = switchColors
+                        )
+                        SettingsDivider()
 
                         Row(
                             modifier = Modifier
@@ -579,15 +413,19 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Transition Analysis Cache", style = MaterialTheme.typography.bodyLarge)
-                                Text("Cached waveform peaks & loudness data", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("Transition Analysis Cache", style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+                                Text("Cached waveform peaks & loudness data", style = MaterialTheme.typography.bodySmall, color = PaleMist)
                             }
                             Spacer(Modifier.width(16.dp))
                             Button(
                                 onClick = { viewModel.rebuildAnalysisCache() },
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SilverGray,
+                                    contentColor = AbyssOnSilver
+                                )
                             ) {
-                                Text("Clear Analysis", color = Color.White, maxLines = 1)
+                                Text("Clear Analysis", maxLines = 1, color = AbyssOnSilver)
                             }
                         }
                     }
@@ -596,10 +434,12 @@ fun SettingsScreen(
         }
     }
 
-    // Audio Quality Selector Dialog
     if (showQualityDialog) {
         AlertDialog(
             onDismissRequest = { showQualityDialog = false },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("Select Audio Quality") },
             text = {
                 Column {
@@ -607,11 +447,12 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     viewModel.setAudioQuality(quality)
                                     showQualityDialog = false
                                 }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -619,26 +460,32 @@ fun SettingsScreen(
                                 onClick = {
                                     viewModel.setAudioQuality(quality)
                                     showQualityDialog = false
-                                }
+                                },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = SilverGray,
+                                    unselectedColor = PaleMist
+                                )
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(quality)
+                            Text(quality, color = MistInkPrimary)
                         }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showQualityDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = SilverGray)
                 }
             }
         )
     }
 
-    // Theme Selector Dialog
     if (showThemeDialog) {
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("Select App Theme") },
             text = {
                 Column {
@@ -646,11 +493,12 @@ fun SettingsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     viewModel.setTheme(theme)
                                     showThemeDialog = false
                                 }
-                                .padding(vertical = 12.dp),
+                                .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
@@ -658,17 +506,21 @@ fun SettingsScreen(
                                 onClick = {
                                     viewModel.setTheme(theme)
                                     showThemeDialog = false
-                                }
+                                },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = SilverGray,
+                                    unselectedColor = PaleMist
+                                )
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(theme)
+                            Text(theme, color = MistInkPrimary)
                         }
                     }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = SilverGray)
                 }
             }
         )
@@ -677,6 +529,9 @@ fun SettingsScreen(
     if (showChangePasswordDialog) {
         AlertDialog(
             onDismissRequest = { showChangePasswordDialog = false },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("Change Password") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -684,9 +539,15 @@ fun SettingsScreen(
                         value = currentPassword,
                         onValueChange = { currentPassword = it; passwordChangeError = null },
                         label = { Text("Current Password") },
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonViolet, cursorColor = NeonViolet),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SilverGray,
+                            unfocusedBorderColor = SteelBlue.copy(alpha = 0.4f),
+                            focusedLabelColor = SilverGray,
+                            cursorColor = SilverGray
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -694,18 +555,32 @@ fun SettingsScreen(
                         value = newPassword,
                         onValueChange = { newPassword = it; passwordChangeError = null },
                         label = { Text("New Password") },
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = NeonViolet, cursorColor = NeonViolet),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = SilverGray,
+                            unfocusedBorderColor = SteelBlue.copy(alpha = 0.4f),
+                            focusedLabelColor = SilverGray,
+                            cursorColor = SilverGray
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     if (passwordChangeError != null) {
-                        Text(text = passwordChangeError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = passwordChangeError!!,
+                            color = StatusMutedCoral,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
 
                     if (passwordChangeSuccess != null) {
-                        Text(text = passwordChangeSuccess!!, color = Color(0xFF4CAF50), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = passwordChangeSuccess!!,
+                            color = StatusPositive,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             },
@@ -729,21 +604,110 @@ fun SettingsScreen(
                             }
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonViolet),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SilverGray,
+                        contentColor = AbyssOnSilver
+                    ),
                     enabled = !uiState.isLoading
                 ) {
                     if (uiState.isLoading) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
+                        CircularProgressIndicator(color = AbyssOnSilver, modifier = Modifier.size(20.dp))
                     } else {
-                        Text("Save")
+                        Text("Save", color = AbyssOnSilver)
                     }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showChangePasswordDialog = false }) {
-                    Text("Cancel")
+                    Text("Cancel", color = PaleMist)
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = PaleMist,
+        modifier = Modifier.padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun SettingsTonalCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = AbyssSurfaceContainer,
+        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.16f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 22.dp),
+        content = { Column(content = content) }
+    )
+}
+
+@Composable
+private fun SettingsDivider() {
+    HorizontalDivider(
+        color = SteelBlue.copy(alpha = 0.18f),
+        thickness = 0.6.dp,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    switchColors: SwitchColors
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PaleMist)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = switchColors
+        )
+    }
+}
+
+@Composable
+private fun SettingsChevronRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MistInkPrimary)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PaleMist)
+        }
+        Icon(
+            imageVector = Icons.Default.ChevronRight,
+            contentDescription = null,
+            tint = PaleMist
         )
     }
 }

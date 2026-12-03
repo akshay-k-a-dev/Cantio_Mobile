@@ -1,23 +1,22 @@
 package com.appplayer.music.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.OnboardingViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -35,11 +34,14 @@ fun OnboardingScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        NeonViolet.copy(alpha = 0.2f),
-                        MaterialTheme.colorScheme.background
+                        DeepAbyss.copy(alpha = 0.65f),
+                        AbyssNight,
+                        AbyssNight
                     )
                 )
             )
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = 24.dp)
     ) {
         Column(
@@ -48,91 +50,103 @@ fun OnboardingScreen(
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(36.dp))
+
+            Text(
+                text = "103.5 DAWN FM",
+                style = MaterialTheme.typography.labelSmall,
+                color = MutedCyan,
+                letterSpacing = 1.4.sp
+            )
+
+            Spacer(Modifier.height(6.dp))
 
             Text(
                 text = "Welcome to Cantio",
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MistInkPrimary,
                 textAlign = TextAlign.Center
             )
 
             Text(
-                text = "Help us personalize your recommendation seed by choosing your preferences below",
+                text = "Tune your station by choosing languages, genres, and artists you love",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PaleMist,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
             )
 
-            // Section 1: Favorite Languages
             Text(
                 text = "Select Languages",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = NeonViolet,
-                modifier = Modifier.align(Alignment.Start).padding(vertical = 8.dp)
+                color = SilverGray,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .padding(vertical = 8.dp)
             )
 
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 viewModel.availableLanguages.forEach { lang ->
-                    val isSelected = uiState.selectedLanguages.contains(lang)
                     OnboardingChip(
                         text = lang,
-                        isSelected = isSelected,
+                        isSelected = uiState.selectedLanguages.contains(lang),
                         onClick = { viewModel.toggleLanguage(lang) }
                     )
                 }
             }
 
-            // Section 2: Favorite Genres
             Text(
                 text = "Select Genres",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = NeonViolet,
-                modifier = Modifier.align(Alignment.Start).padding(vertical = 8.dp)
+                color = SilverGray,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .padding(vertical = 8.dp)
             )
 
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 viewModel.availableGenres.forEach { genre ->
-                    val isSelected = uiState.selectedGenres.contains(genre)
                     OnboardingChip(
                         text = genre,
-                        isSelected = isSelected,
+                        isSelected = uiState.selectedGenres.contains(genre),
                         onClick = { viewModel.toggleGenre(genre) }
                     )
                 }
             }
 
-            // Section 3: Favorite Artists
             Text(
                 text = "Select Favorite Artists",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = NeonViolet,
-                modifier = Modifier.align(Alignment.Start).padding(vertical = 8.dp)
+                color = SilverGray,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .padding(vertical = 8.dp)
             )
 
             FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 32.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 viewModel.availableArtists.forEach { artist ->
-                    val isSelected = uiState.selectedArtists.contains(artist)
                     OnboardingChip(
                         text = artist,
-                        isSelected = isSelected,
+                        isSelected = uiState.selectedArtists.contains(artist),
                         onClick = { viewModel.toggleArtist(artist) }
                     )
                 }
@@ -141,7 +155,7 @@ fun OnboardingScreen(
             if (uiState.errorMessage != null) {
                 Text(
                     text = uiState.errorMessage!!,
-                    color = MaterialTheme.colorScheme.error,
+                    color = StatusMutedCoral,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(bottom = 16.dp)
@@ -149,27 +163,27 @@ fun OnboardingScreen(
             }
 
             Button(
-                onClick = {
-                    viewModel.finishOnboarding(onOnboardingComplete)
-                },
+                onClick = { viewModel.finishOnboarding(onOnboardingComplete) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
-                    .padding(bottom = 8.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonViolet),
-                shape = RoundedCornerShape(14.dp),
+                    .height(52.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SilverGray,
+                    contentColor = AbyssOnSilver
+                ),
+                shape = CircleShape,
                 enabled = !uiState.isLoading && !uiState.isSeeding
             ) {
                 if (uiState.isLoading) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(24.dp))
+                    CircularProgressIndicator(color = AbyssOnSilver, modifier = Modifier.size(22.dp))
                 } else if (uiState.isSeeding) {
-                    Text("Seeding recommendations...", fontWeight = FontWeight.Bold)
+                    Text("Tuning recommendations...", fontWeight = FontWeight.Bold, color = AbyssOnSilver)
                 } else {
-                    Text("Finish Onboarding", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Finish Onboarding", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = AbyssOnSilver)
                 }
             }
 
-            Spacer(Modifier.height(48.dp))
+            Spacer(Modifier.height(40.dp))
         }
     }
 }
@@ -181,15 +195,19 @@ fun OnboardingChip(
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.clickable { onClick() },
-        shape = RoundedCornerShape(20.dp),
-        color = if (isSelected) NeonViolet else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (isSelected) SilverGray else AbyssSurfaceContainer,
+        contentColor = if (isSelected) AbyssOnSilver else PaleMist,
+        border = BorderStroke(
+            1.dp,
+            if (isSelected) SilverGray else SteelBlue.copy(alpha = 0.28f)
+        )
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
+            color = if (isSelected) AbyssOnSilver else PaleMist,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
         )
     }

@@ -1,32 +1,36 @@
 package com.appplayer.music.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.appplayer.music.data.api.models.Blend
+import com.appplayer.music.data.api.models.Playlist
 import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.playback.PlayerConnection
-import com.appplayer.music.ui.theme.DarkSurface2
-import com.appplayer.music.ui.theme.GoldAccent
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.components.DawnFmFilterPill
+import com.appplayer.music.ui.components.DawnFmOverflowMenu
+import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.LibraryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,49 +43,83 @@ fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val bottomDockPadding = LocalBottomDockPadding.current
+
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var playlistName by remember { mutableStateOf("") }
     var showInviteBlendDialog by remember { mutableStateOf(false) }
     var inviteEmail by remember { mutableStateOf("") }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Liked Songs", "Playlists", "Blends")
+    var playlistPendingDelete by remember { mutableStateOf<Playlist?>(null) }
+    var blendPendingLeave by remember { mutableStateOf<Blend?>(null) }
+
+    val selectedTab = uiState.selectedTab
+    val tabs = listOf("Liked", "Playlists", "Blends")
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(AbyssNight)
     ) {
-        // Tab row
-        ScrollableTabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = NeonViolet,
-            edgePadding = 0.dp
-        ) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        // Atmospheric Dawn FM Header + M3 Pill Tabs
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            DeepAbyss.copy(alpha = 0.50f),
+                            AbyssNight
+                        )
+                    )
                 )
+                .statusBarsPadding()
+                .padding(top = 16.dp, bottom = 10.dp)
+        ) {
+            Text(
+                text = "Library",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MistInkPrimary,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(14.dp))
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(tabs.indices.toList()) { index ->
+                    DawnFmFilterPill(
+                        label = tabs[index],
+                        selected = selectedTab == index,
+                        onClick = { viewModel.selectTab(index) }
+                    )
+                }
             }
         }
 
         Box(modifier = Modifier.weight(1f)) {
             if (uiState.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = NeonViolet)
+                    CircularProgressIndicator(color = SilverGray)
                 }
             } else {
                 when (selectedTab) {
-                    0 -> { // Liked Songs
+                    0 -> { // Liked Songs (Silver hearts instead of yellow)
                         if (uiState.likedTracks.isEmpty()) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text("No liked songs yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = bottomDockPadding / 2),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("No liked songs yet.", color = PaleMist)
                             }
                         } else {
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(top = 6.dp, bottom = bottomDockPadding),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 items(uiState.likedTracks) { track ->
                                     val domainTrack = Track(
                                         videoId = track.trackId,
@@ -90,226 +128,324 @@ fun LibraryScreen(
                                         thumbnail = track.thumbnail,
                                         duration = track.duration
                                     )
-                                    Row(
+                                    Surface(
+                                        onClick = {
+                                            val queue = uiState.likedTracks.map {
+                                                Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
+                                            }
+                                            playerConnection.playQueue(queue, queue.indexOf(domainTrack))
+                                            onNavigateToNowPlaying()
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable {
-                                                val queue = uiState.likedTracks.map {
-                                                    Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
-                                                }
-                                                playerConnection.playQueue(queue, queue.indexOf(domainTrack))
-                                                onNavigateToNowPlaying()
-                                            }
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            .padding(horizontal = 20.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = AbyssSurfaceContainer,
+                                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.14f))
                                     ) {
-                                        AsyncImage(
-                                            model = track.thumbnail,
-                                            contentDescription = null,
+                                        Row(
                                             modifier = Modifier
-                                                .size(52.dp)
-                                                .clip(RoundedCornerShape(8.dp))
-                                                .background(DarkSurface2),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = track.title,
-                                                style = MaterialTheme.typography.bodyLarge,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            AsyncImage(
+                                                model = track.thumbnail,
+                                                contentDescription = null,
+                                                modifier = Modifier
+                                                    .size(52.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(AbyssSurfaceHigh),
+                                                contentScale = ContentScale.Crop
                                             )
-                                            Text(
-                                                text = track.artist,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                        IconButton(onClick = { viewModel.unlikeTrack(track.trackId) }) {
-                                            Icon(
-                                                imageVector = Icons.Default.Favorite,
-                                                contentDescription = "Unlike",
-                                                tint = GoldAccent
-                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = track.title,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = MistInkPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = track.artist,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = PaleMist,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            IconButton(onClick = { viewModel.unlikeTrack(track.trackId) }) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Favorite,
+                                                    contentDescription = "Unlike",
+                                                    tint = SilverGray
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    1 -> { // Playlists
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Button(
-                                onClick = { showCreatePlaylistDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Create Playlist")
+
+                    1 -> { // Playlists (⋮ menu replaces red trash icons)
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 6.dp, bottom = bottomDockPadding),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                Button(
+                                    onClick = { showCreatePlaylistDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                                        .height(48.dp),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = SilverGray,
+                                        contentColor = AbyssOnSilver
+                                    )
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Create playlist", style = MaterialTheme.typography.labelLarge, color = AbyssOnSilver)
+                                }
                             }
 
                             if (uiState.playlists.isEmpty()) {
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    Text("No playlists yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 48.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("No playlists yet.", color = PaleMist)
+                                    }
                                 }
                             } else {
-                                LazyColumn(modifier = Modifier.weight(1f)) {
-                                    items(uiState.playlists) { playlist ->
+                                items(uiState.playlists) { playlist ->
+                                    Surface(
+                                        onClick = { onNavigateToPlaylist(playlist.id) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = AbyssSurfaceContainer,
+                                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.14f))
+                                    ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { onNavigateToPlaylist(playlist.id) }
-                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.List,
-                                                contentDescription = null,
-                                                modifier = Modifier
-                                                    .size(52.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(DarkSurface2)
-                                                    .padding(12.dp),
-                                                tint = NeonViolet
-                                            )
+                                            if (!playlist.thumbnail.isNullOrBlank()) {
+                                                AsyncImage(
+                                                    model = playlist.thumbnail,
+                                                    contentDescription = null,
+                                                    modifier = Modifier
+                                                        .size(52.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(AbyssSurfaceHigh),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            } else {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(52.dp)
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(AbyssSurfaceHigh),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.QueueMusic,
+                                                        contentDescription = null,
+                                                        tint = SilverGray
+                                                    )
+                                                }
+                                            }
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = playlist.name,
                                                     style = MaterialTheme.typography.bodyLarge,
+                                                    color = MistInkPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    text = playlist.description ?: "No description",
+                                                    text = playlist.description?.takeIf { it.isNotBlank() } ?: "No description",
                                                     style = MaterialTheme.typography.bodySmall,
+                                                    color = PaleMist,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
-                                            IconButton(onClick = { viewModel.deletePlaylist(playlist.id) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = "Delete",
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            }
+                                            DawnFmOverflowMenu(
+                                                items = listOf(
+                                                    "Open playlist" to { onNavigateToPlaylist(playlist.id) },
+                                                    "Delete playlist" to { playlistPendingDelete = playlist }
+                                                ),
+                                                destructiveIndex = 1
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
                     }
+
                     2 -> { // Blends
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Button(
-                                onClick = { showInviteBlendDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Invite to Blend")
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(top = 6.dp, bottom = bottomDockPadding),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                Button(
+                                    onClick = { showInviteBlendDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                                        .height(48.dp),
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = SilverGray,
+                                        contentColor = AbyssOnSilver
+                                    )
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Invite to blend", style = MaterialTheme.typography.labelLarge, color = AbyssOnSilver)
+                                }
                             }
 
-                            // Invites section if any
                             if (uiState.blendInvites.isNotEmpty()) {
-                                Text(
-                                    text = "Pending Invites",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    color = NeonViolet
-                                )
-                                uiState.blendInvites.forEach { invite ->
-                                    Row(
+                                item {
+                                    Text(
+                                        text = "Pending Invites",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                                        color = PaleMist
+                                    )
+                                }
+                                items(uiState.blendInvites) { invite ->
+                                    Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                            .padding(horizontal = 20.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = AbyssSurfaceHigh,
+                                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.25f))
                                     ) {
-                                        Text(
-                                            text = "${invite.sender?.name ?: invite.sender?.username ?: "Someone"} invited you",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Button(
-                                                onClick = { viewModel.acceptBlendInvite(invite.id) },
-                                                colors = ButtonDefaults.buttonColors(containerColor = NeonViolet),
-                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                                modifier = Modifier.height(36.dp)
-                                            ) {
-                                                Text("Accept", style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            TextButton(
-                                                onClick = { viewModel.rejectBlendInvite(invite.id) },
-                                                modifier = Modifier.height(36.dp)
-                                            ) {
-                                                Text("Reject", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "${invite.sender?.name ?: invite.sender?.username ?: "Someone"} invited you",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MistInkPrimary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                Button(
+                                                    onClick = { viewModel.acceptBlendInvite(invite.id) },
+                                                    colors = ButtonDefaults.buttonColors(
+                                                        containerColor = SilverGray,
+                                                        contentColor = AbyssOnSilver
+                                                    ),
+                                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                                                    modifier = Modifier.height(34.dp),
+                                                    shape = CircleShape
+                                                ) {
+                                                    Text("Accept", style = MaterialTheme.typography.labelMedium, color = AbyssOnSilver)
+                                                }
+                                                TextButton(
+                                                    onClick = { viewModel.rejectBlendInvite(invite.id) },
+                                                    modifier = Modifier.height(34.dp)
+                                                ) {
+                                                    Text("Decline", color = StatusMutedCoral, style = MaterialTheme.typography.labelMedium)
+                                                }
                                             }
                                         }
                                     }
                                 }
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
                             }
 
                             if (uiState.blends.isEmpty()) {
-                                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    Text("No active blends.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 48.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("No active blends.", color = PaleMist)
+                                    }
                                 }
                             } else {
-                                LazyColumn(modifier = Modifier.weight(1f)) {
-                                    items(uiState.blends) { blend ->
+                                items(uiState.blends) { blend ->
+                                    Surface(
+                                        onClick = { onNavigateToBlend(blend.id) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 20.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = AbyssSurfaceContainer,
+                                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.14f))
+                                    ) {
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clickable { onNavigateToBlend(blend.id) }
-                                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                .padding(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Default.People,
-                                                contentDescription = null,
+                                            Box(
                                                 modifier = Modifier
                                                     .size(52.dp)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(DarkSurface2)
-                                                    .padding(12.dp),
-                                                tint = NeonViolet
-                                            )
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(
+                                                        Brush.linearGradient(listOf(DeepAbyss, MutedCyan))
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.People,
+                                                    contentDescription = null,
+                                                    tint = SilverGray
+                                                )
+                                            }
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = blend.name,
                                                     style = MaterialTheme.typography.bodyLarge,
+                                                    color = MistInkPrimary,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    text = "Blend: ${blend.user1?.name ?: blend.user1?.username ?: ""} & ${blend.user2?.name ?: blend.user2?.username ?: ""}",
+                                                    text = "${blend.user1?.name ?: blend.user1?.username ?: ""} & ${blend.user2?.name ?: blend.user2?.username ?: ""}",
                                                     style = MaterialTheme.typography.bodySmall,
+                                                    color = PaleMist,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
-                                            IconButton(onClick = { viewModel.leaveBlend(blend.id) }) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Delete,
-                                                    contentDescription = "Leave Blend",
-                                                    tint = MaterialTheme.colorScheme.error
-                                                )
-                                            }
+                                            DawnFmOverflowMenu(
+                                                items = listOf(
+                                                    "Open blend" to { onNavigateToBlend(blend.id) },
+                                                    "Leave blend" to { blendPendingLeave = blend }
+                                                ),
+                                                destructiveIndex = 1
+                                            )
                                         }
                                     }
                                 }
@@ -324,6 +460,9 @@ fun LibraryScreen(
     if (showCreatePlaylistDialog) {
         AlertDialog(
             onDismissRequest = { showCreatePlaylistDialog = false },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("New Playlist") },
             text = {
                 OutlinedTextField(
@@ -331,9 +470,12 @@ fun LibraryScreen(
                     onValueChange = { playlistName = it },
                     label = { Text("Playlist Name") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = NeonViolet,
-                        cursorColor = NeonViolet
+                        focusedBorderColor = SilverGray,
+                        unfocusedBorderColor = SteelBlue.copy(alpha = 0.4f),
+                        focusedLabelColor = SilverGray,
+                        cursorColor = SilverGray
                     )
                 )
             },
@@ -346,14 +488,18 @@ fun LibraryScreen(
                             showCreatePlaylistDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SilverGray,
+                        contentColor = AbyssOnSilver
+                    )
                 ) {
                     Text("Create")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreatePlaylistDialog = false }) {
-                    Text("Cancel", color = NeonViolet)
+                    Text("Cancel", color = PaleMist)
                 }
             }
         )
@@ -362,6 +508,9 @@ fun LibraryScreen(
     if (showInviteBlendDialog) {
         AlertDialog(
             onDismissRequest = { showInviteBlendDialog = false },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("Invite to Blend") },
             text = {
                 OutlinedTextField(
@@ -369,9 +518,12 @@ fun LibraryScreen(
                     onValueChange = { inviteEmail = it },
                     label = { Text("Friend's Email") },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = NeonViolet,
-                        cursorColor = NeonViolet
+                        focusedBorderColor = SilverGray,
+                        unfocusedBorderColor = SteelBlue.copy(alpha = 0.4f),
+                        focusedLabelColor = SilverGray,
+                        cursorColor = SilverGray
                     )
                 )
             },
@@ -384,14 +536,72 @@ fun LibraryScreen(
                             showInviteBlendDialog = false
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SilverGray,
+                        contentColor = AbyssOnSilver
+                    )
                 ) {
                     Text("Send Invite")
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showInviteBlendDialog = false }) {
-                    Text("Cancel", color = NeonViolet)
+                    Text("Cancel", color = PaleMist)
+                }
+            }
+        )
+    }
+
+    playlistPendingDelete?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { playlistPendingDelete = null },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            textContentColor = PaleMist,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Delete playlist?") },
+            text = { Text("Remove \"${playlist.name}\" from your library?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deletePlaylist(playlist.id)
+                        playlistPendingDelete = null
+                    }
+                ) {
+                    Text("Delete", color = StatusMutedCoral)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { playlistPendingDelete = null }) {
+                    Text("Cancel", color = SilverGray)
+                }
+            }
+        )
+    }
+
+    blendPendingLeave?.let { blend ->
+        AlertDialog(
+            onDismissRequest = { blendPendingLeave = null },
+            containerColor = AbyssSurfaceHigh,
+            titleContentColor = MistInkPrimary,
+            textContentColor = PaleMist,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Leave blend?") },
+            text = { Text("Leaving \"${blend.name}\" will end this blend for both listeners.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.leaveBlend(blend.id)
+                        blendPendingLeave = null
+                    }
+                ) {
+                    Text("Leave", color = StatusMutedCoral)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { blendPendingLeave = null }) {
+                    Text("Cancel", color = SilverGray)
                 }
             }
         )

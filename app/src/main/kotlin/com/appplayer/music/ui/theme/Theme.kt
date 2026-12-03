@@ -1,46 +1,77 @@
 package com.appplayer.music.ui.theme
 
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = NeonViolet,
-    onPrimary = OnDarkPrimary,
-    primaryContainer = Purple30,
-    onPrimaryContainer = Purple90,
+/**
+ * Bottom inset padding supplied by MainActivity so scrollable screens glide
+ * cleanly underneath the floating Liquid Glass MiniPlayer & Navigation Dock.
+ */
+val LocalBottomDockPadding = compositionLocalOf<Dp> { 16.dp }
 
-    secondary = Violet40,
-    onSecondary = OnDarkPrimary,
-    secondaryContainer = Violet20,
-    onSecondaryContainer = Violet90,
+private val DawnFmColorScheme = darkColorScheme(
+    primary = SilverGray,
+    onPrimary = AbyssOnSilver,
+    primaryContainer = DeepAbyss,
+    onPrimaryContainer = MistInkPrimary,
 
-    tertiary = GoldAccent,
-    onTertiary = DarkBg,
+    secondary = PaleMist,
+    onSecondary = AbyssOnSilver,
+    secondaryContainer = AbyssSurfaceHigh,
+    onSecondaryContainer = PaleMist,
 
-    background = DarkBg,
-    onBackground = OnDarkPrimary,
+    tertiary = MutedCyan,
+    onTertiary = AbyssOnSilver,
+    tertiaryContainer = AbyssSurfaceContainer,
+    onTertiaryContainer = PaleMist,
 
-    surface = DarkSurface,
-    onSurface = OnDarkPrimary,
+    background = AbyssNight,
+    onBackground = MistInkPrimary,
 
-    surfaceVariant = DarkSurface2,
-    onSurfaceVariant = OnDarkSecondary,
+    surface = AbyssSurface,
+    onSurface = MistInkPrimary,
 
-    surfaceTint = NeonViolet,
+    surfaceVariant = AbyssSurfaceContainer,
+    onSurfaceVariant = PaleMist,
 
-    error = ErrorRed,
-    onError = OnDarkPrimary,
+    surfaceContainerLowest = AbyssNight,
+    surfaceContainerLow = AbyssSurface,
+    surfaceContainer = AbyssSurfaceContainer,
+    surfaceContainerHigh = AbyssSurfaceHigh,
+    surfaceContainerHighest = AbyssSurfaceHighest,
 
-    outline = OnDarkTertiary,
-    outlineVariant = DarkSurface3
+    surfaceTint = SteelBlue,
+
+    error = StatusMutedCoral,
+    onError = AbyssOnSilver,
+    errorContainer = StatusErrorSurface,
+    onErrorContainer = MistInkPrimary,
+
+    outline = MutedCyan.copy(alpha = 0.45f),
+    outlineVariant = AbyssSurfaceHigh
+)
+
+val DawnFmShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
 )
 
 @Composable
 fun AppPlayerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = DarkColorScheme,
+        colorScheme = DawnFmColorScheme,
         typography = AppTypography,
+        shapes = DawnFmShapes,
         content = content
     )
 }

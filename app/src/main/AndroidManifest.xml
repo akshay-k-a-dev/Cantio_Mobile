@@ -45,8 +45,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <!-- Register as a music player app so OS shows it in audio choosers -->
+            </intent-filter>
+
+            <!-- Implicit intent filters so Android Intent Resolver includes Cantio in music app choosers -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.APP_MUSIC" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MUSIC_PLAYER" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <!-- Deep linking for Cantio share links -->
@@ -57,7 +66,7 @@
 
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="music.akshayka.dev" />
+                <data android:host="cantio.dpdns.org" />
                 <data android:host="music-mu-p6h9.vercel.app" />
 
                 <data android:pathPrefix="/track" />
@@ -68,6 +77,15 @@
                 <data android:pathPrefix="/public" />
             </intent-filter>
         </activity>
+
+        <!-- Media3 MediaButtonReceiver routes hardware/BT & lockscreen play events when service is stopped -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
 
         <!-- Music Service (background playback) -->
         <service

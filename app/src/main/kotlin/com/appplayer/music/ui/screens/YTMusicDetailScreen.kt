@@ -1,10 +1,11 @@
 package com.appplayer.music.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -15,16 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
-import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.playback.PlayerConnection
-import com.appplayer.music.ui.theme.DarkSurface2
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.components.LiquidGlassIconButton
+import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.YTMusicDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,35 +35,55 @@ fun YTMusicDetailScreen(
     viewModel: YTMusicDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val bottomDockPadding = LocalBottomDockPadding.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(AbyssNight)
     ) {
-        TopAppBar(
-            title = { Text(uiState.title.ifEmpty { "Loading..." }) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DeepAbyss.copy(alpha = 0.45f))
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LiquidGlassIconButton(
+                onClick = onBack,
+                icon = Icons.Default.ArrowBack,
+                contentDescription = "Back"
             )
-        )
+            Text(
+                text = uiState.title.ifEmpty { "Loading..." },
+                style = MaterialTheme.typography.titleLarge,
+                color = MistInkPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
         Box(modifier = Modifier.weight(1f)) {
             if (uiState.isLoading && uiState.tracks.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = NeonViolet)
+                    CircularProgressIndicator(color = SilverGray)
                 }
             } else if (uiState.error != null && uiState.tracks.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(uiState.error ?: "Failed to load details", color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(8.dp))
-                        Button(onClick = { viewModel.loadDetail() }, colors = ButtonDefaults.buttonColors(containerColor = NeonViolet)) {
+                        Text(uiState.error ?: "Failed to load details", color = StatusMutedCoral)
+                        Spacer(Modifier.height(10.dp))
+                        Button(
+                            onClick = { viewModel.loadDetail() },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SilverGray,
+                                contentColor = AbyssOnSilver
+                            )
+                        ) {
                             Text("Retry")
                         }
                     }
@@ -72,7 +91,8 @@ fun YTMusicDetailScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    contentPadding = PaddingValues(bottom = bottomDockPadding),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Header Banner
                     item {
@@ -81,57 +101,65 @@ fun YTMusicDetailScreen(
                                 .fillMaxWidth()
                                 .background(
                                     Brush.verticalGradient(
-                                        colors = listOf(NeonViolet.copy(alpha = 0.2f), MaterialTheme.colorScheme.background)
+                                        colors = listOf(DeepAbyss.copy(alpha = 0.45f), AbyssNight)
                                     )
                                 )
-                                .padding(20.dp)
+                                .padding(horizontal = 20.dp, vertical = 18.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
+                                val coverShape = RoundedCornerShape(
+                                    topStart = 28.dp,
+                                    topEnd = 12.dp,
+                                    bottomStart = 12.dp,
+                                    bottomEnd = 28.dp
+                                )
                                 if (uiState.thumbnail != null) {
                                     AsyncImage(
                                         model = uiState.thumbnail,
                                         contentDescription = null,
                                         modifier = Modifier
-                                            .size(100.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(DarkSurface2),
+                                            .size(104.dp)
+                                            .clip(coverShape)
+                                            .background(AbyssSurfaceContainer),
                                         contentScale = ContentScale.Crop
                                     )
                                 } else {
                                     Box(
                                         modifier = Modifier
-                                            .size(100.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(NeonViolet),
+                                            .size(104.dp)
+                                            .clip(coverShape)
+                                            .background(Brush.linearGradient(listOf(DeepAbyss, SteelBlue))),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = uiState.title.take(1).uppercase(),
                                             style = MaterialTheme.typography.headlineLarge,
-                                            color = Color.White
+                                            color = SilverGray
                                         )
                                     }
                                 }
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = uiState.title,
                                         style = MaterialTheme.typography.headlineSmall,
+                                        color = MistInkPrimary,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = uiState.subtitle,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = PaleMist
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         text = "${uiState.tracks.size} tracks",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MutedCyan
                                     )
                                 }
                             }
@@ -144,73 +172,82 @@ fun YTMusicDetailScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                                    .padding(horizontal = 20.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                FloatingActionButton(
+                                Button(
                                     onClick = {
                                         playerConnection.playQueue(uiState.tracks, 0)
                                         onNavigateToNowPlaying()
                                     },
-                                    containerColor = NeonViolet,
-                                    contentColor = Color.White,
-                                    shape = RoundedCornerShape(24.dp)
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = SilverGray,
+                                        contentColor = AbyssOnSilver
+                                    ),
+                                    modifier = Modifier.height(44.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                        Text("Play All")
-                                    }
+                                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Play All", color = AbyssOnSilver)
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(6.dp))
                         }
                     }
 
                     // Tracks List
                     itemsIndexed(uiState.tracks) { index, track ->
-                        Row(
+                        Surface(
+                            onClick = {
+                                playerConnection.playQueue(uiState.tracks, index)
+                                onNavigateToNowPlaying()
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    playerConnection.playQueue(uiState.tracks, index)
-                                    onNavigateToNowPlaying()
-                                }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 20.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = AbyssSurfaceContainer,
+                            border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.14f))
                         ) {
-                            Text(
-                                text = "${index + 1}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(24.dp)
-                            )
-                            AsyncImage(
-                                model = track.thumbnail,
-                                contentDescription = null,
+                            Row(
                                 modifier = Modifier
-                                    .size(52.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(DarkSurface2),
-                                contentScale = ContentScale.Crop
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    text = "${index + 1}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MutedCyan,
+                                    modifier = Modifier.width(24.dp)
                                 )
-                                Text(
-                                    text = track.artist,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                AsyncImage(
+                                    model = track.thumbnail,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(50.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(AbyssSurfaceHigh),
+                                    contentScale = ContentScale.Crop
                                 )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MistInkPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = track.artist,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = PaleMist,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

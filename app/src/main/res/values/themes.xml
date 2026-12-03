@@ -8,9 +8,9 @@
         <item name="android:windowLightNavigationBar">false</item>
     </style>
 
-    <!-- Splash screen theme -->
+    <!-- Splash screen theme — Dawn FM Deep Abyss night -->
     <style name="Theme.AppPlayer.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#0A0A0F</item>
+        <item name="windowSplashScreenBackground">#06131B</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_music_note</item>
         <item name="postSplashScreenTheme">@style/Theme.AppPlayer</item>
     </style>

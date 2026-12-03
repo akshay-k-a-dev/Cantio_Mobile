@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
@@ -13,10 +14,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.appplayer.music.data.api.models.Playlist
 import com.appplayer.music.data.api.models.Track
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.theme.*
 
 @Composable
 fun AddToQueueOrPlaylistDialog(
@@ -31,91 +33,74 @@ fun AddToQueueOrPlaylistDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = AbyssSurfaceHigh,
+        titleContentColor = MistInkPrimary,
+        textContentColor = PaleMist,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = if (showPlaylistSelection) "Add to Playlist" else "Song Options",
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleLarge,
+                color = MistInkPrimary
             )
         },
         text = {
             if (!showPlaylistSelection) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = track.title,
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MistInkPrimary
                     )
                     Text(
                         text = track.artist,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = PaleMist
                     )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        color = SteelBlue.copy(alpha = 0.25f)
+                    )
 
-                    TextButton(
+                    DialogActionRow(
+                        icon = Icons.Default.Queue,
+                        label = "Add to Queue",
                         onClick = {
                             onAddToQueue()
                             onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Queue, contentDescription = null, tint = NeonViolet)
-                            Spacer(Modifier.width(12.dp))
-                            Text("Add to Queue", color = MaterialTheme.colorScheme.onSurface)
                         }
-                    }
+                    )
 
-                    TextButton(
+                    DialogActionRow(
+                        icon = Icons.Default.PlayArrow,
+                        label = "Play Next",
                         onClick = {
                             onPlayNext()
                             onDismiss()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null, tint = NeonViolet)
-                            Spacer(Modifier.width(12.dp))
-                            Text("Play Next", color = MaterialTheme.colorScheme.onSurface)
                         }
-                    }
+                    )
 
-                    TextButton(
-                        onClick = { showPlaylistSelection = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Start,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.PlaylistAdd, contentDescription = null, tint = NeonViolet)
-                            Spacer(Modifier.width(12.dp))
-                            Text("Add to Playlist…", color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+                    DialogActionRow(
+                        icon = Icons.Default.PlaylistAdd,
+                        label = "Add to Playlist…",
+                        onClick = { showPlaylistSelection = true }
+                    )
                 }
             } else {
                 Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (playlists.isEmpty()) {
                         Text(
                             text = "No playlists found. Create one in the Library tab first.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = PaleMist,
                             modifier = Modifier.padding(vertical = 16.dp)
                         )
                     } else {
@@ -127,19 +112,24 @@ fun AddToQueueOrPlaylistDialog(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable {
                                             onAddToPlaylist(playlist.id)
                                             onDismiss()
                                         }
-                                        .padding(vertical = 12.dp, horizontal = 8.dp),
+                                        .padding(vertical = 12.dp, horizontal = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(Icons.Default.List, contentDescription = null, tint = NeonViolet)
+                                    Icon(
+                                        imageVector = Icons.Default.List,
+                                        contentDescription = null,
+                                        tint = SilverGray
+                                    )
                                     Spacer(Modifier.width(12.dp))
                                     Text(
                                         text = playlist.name,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        color = MistInkPrimary
                                     )
                                 }
                             }
@@ -151,8 +141,32 @@ fun AddToQueueOrPlaylistDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = NeonViolet)
+                Text("Cancel", color = SilverGray)
             }
         }
     )
+}
+
+@Composable
+private fun DialogActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = SilverGray)
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MistInkPrimary
+        )
+    }
 }

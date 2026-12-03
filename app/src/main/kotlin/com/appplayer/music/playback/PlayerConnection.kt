@@ -97,6 +97,10 @@ class PlayerConnection @Inject constructor(
     private val queuePrefs = context.getSharedPreferences("cantio_queue_prefs", Context.MODE_PRIVATE)
 
     private fun saveQueueState() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            scope.launch(Dispatchers.Main) { saveQueueState() }
+            return
+        }
         val ctrl = controller ?: return
         val list = mutableListOf<String>()
         for (i in 0 until ctrl.mediaItemCount) {
@@ -311,13 +315,14 @@ class PlayerConnection @Inject constructor(
         }
     }
 
-    fun playWithRecommendations(
-        track: Track,
-        musicRepository: com.appplayer.music.data.repository.MusicRepository
-    ) {
+    /**
+     * Plays a track and fetches related tracks for autoplay queue.
+     * Uses cached repository or InnerTube - no dependency on passed repository instance.
+     */
+    fun playWithRecommendations(track: Track) {
         playTrack(track)
         this.scope.launch(Dispatchers.IO) {
-            // ── 1. Try YouTube Music /next (InnerTube) for real autoplay queue ──
+            // Use the injected musicRepository, not a passed parameter
             val ytTracks = runCatching {
                 val response = innerTube.next(
                     client = com.appplayer.innertube.models.YouTubeClient.WEB_REMIX,
@@ -359,8 +364,8 @@ class PlayerConnection @Inject constructor(
                 kotlinx.coroutines.withContext(Dispatchers.Main) {
                     val ctrl = awaitController()
                     ctrl?.addMediaItems(mediaItems)
+                    saveQueueState()
                 }
-                saveQueueState()
             }
         }
     }
@@ -506,10 +511,18 @@ class PlayerConnection @Inject constructor(
     }
 
     fun clearQueue() {
-        controller?.clearMediaItems()
-        _currentTrack.value = null
-        _queue.value = emptyList()
-        _upcomingQueue.value = emptyList()
+        // Save current track before clearing, then restore it after removal
+        val ctrl = controller ?: return
+        val currentItemIndex = ctrl.currentMediaItemIndex
+        
+        // Remove all items except the current one to keep it playing
+        for (i in 0 until ctrl.mediaItemCount) {
+            if (i != currentItemIndex) {
+                ctrl.removeMediaItem(i)
+            }
+        }
+        
+        // Keep track state intact since we kept the current item
         saveQueueState()
     }
 

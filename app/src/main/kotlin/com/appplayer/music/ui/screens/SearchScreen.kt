@@ -1,11 +1,14 @@
 package com.appplayer.music.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -16,7 +19,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,8 +28,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.playback.PlayerConnection
-import com.appplayer.music.ui.theme.DarkSurface2
-import com.appplayer.music.ui.theme.NeonViolet
+import com.appplayer.music.ui.components.AddToQueueOrPlaylistDialog
+import com.appplayer.music.ui.components.DawnFmFilterPill
+import com.appplayer.music.ui.components.LiquidGlassSurface
+import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.SearchTab
 import com.appplayer.music.viewmodel.SearchViewModel
 
@@ -38,55 +44,113 @@ fun SearchScreen(
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val scope = rememberCoroutineScope()
+    val bottomDockPadding = LocalBottomDockPadding.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(AbyssNight)
     ) {
-        // Search Input Header
-        OutlinedTextField(
-            value = uiState.query,
-            onValueChange = { viewModel.onQueryChange(it) },
+        // Atmospheric Dawn FM Search Header
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            placeholder = { Text("Search songs, artists, playlists...") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon = {
-                if (uiState.query.isNotEmpty()) {
-                    IconButton(onClick = { viewModel.onQueryChange("") }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            DeepAbyss.copy(alpha = 0.50f),
+                            AbyssNight
+                        )
+                    )
+                )
+                .statusBarsPadding()
+                .padding(top = 16.dp, bottom = 8.dp)
+        ) {
+            Text(
+                text = "Search",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MistInkPrimary,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            // Liquid Glass Search Pill
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .height(52.dp),
+                shape = CircleShape,
+                elevation = 10.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = PaleMist,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Box(
+                        modifier = Modifier.weight(1f),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (uiState.query.isEmpty()) {
+                            Text(
+                                text = "Search songs, artists, playlists...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PaleMist.copy(alpha = 0.65f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        BasicTextField(
+                            value = uiState.query,
+                            onValueChange = { viewModel.onQueryChange(it) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MistInkPrimary),
+                            cursorBrush = SolidColor(SilverGray),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (uiState.query.isNotEmpty()) {
+                        IconButton(
+                            onClick = { viewModel.onQueryChange("") },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Clear",
+                                tint = PaleMist,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
-            },
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonViolet,
-                cursorColor = NeonViolet
-            ),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp)
-        )
+            }
 
-        ScrollableTabRow(
-            selectedTabIndex = uiState.activeTab.ordinal,
-            containerColor = Color.Transparent,
-            contentColor = NeonViolet,
-            edgePadding = 0.dp,
-            divider = {}
-        ) {
-            SearchTab.entries.forEach { tab ->
-                Tab(
-                    selected = uiState.activeTab == tab,
-                    onClick = { viewModel.onTabSelected(tab) },
-                    text = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    selectedContentColor = NeonViolet,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Spacer(Modifier.height(14.dp))
+
+            // M3 Filter Pills Row
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(SearchTab.entries) { tab ->
+                    DawnFmFilterPill(
+                        label = tab.label,
+                        selected = uiState.activeTab == tab,
+                        onClick = { viewModel.onTabSelected(tab) }
+                    )
+                }
             }
         }
-
 
         val playlists by viewModel.playlists.collectAsState()
         var trackWithOptions by remember { mutableStateOf<Track?>(null) }
@@ -95,7 +159,7 @@ fun SearchScreen(
             LaunchedEffect(trackWithOptions) {
                 viewModel.loadUserPlaylists()
             }
-            com.appplayer.music.ui.components.AddToQueueOrPlaylistDialog(
+            AddToQueueOrPlaylistDialog(
                 track = trackWithOptions!!,
                 playlists = playlists,
                 onAddToQueue = { playerConnection.addToQueue(trackWithOptions!!) },
@@ -108,35 +172,45 @@ fun SearchScreen(
         }
 
         Box(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
             if (uiState.isLoading) {
-                CircularProgressIndicator(color = NeonViolet)
+                CircularProgressIndicator(color = SilverGray)
             } else if (uiState.error != null) {
                 Text(
                     text = uiState.error ?: "An error occurred",
-                    color = MaterialTheme.colorScheme.error,
+                    color = StatusMutedCoral,
                     modifier = Modifier.padding(16.dp)
                 )
             } else if (uiState.results.isEmpty()) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(bottom = bottomDockPadding / 2)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = null,
-                        modifier = Modifier.size(64.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                        modifier = Modifier.size(56.dp),
+                        tint = MutedCyan.copy(alpha = 0.45f)
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "Start searching on Cantio",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "Tune in to any song or artist",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PaleMist
                     )
                 }
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    contentPadding = PaddingValues(
+                        top = 6.dp,
+                        bottom = bottomDockPadding
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(uiState.results) { result ->
                         when (uiState.activeTab) {
@@ -176,6 +250,7 @@ fun SearchScreen(
                                     }
                                 )
                             }
+
                             SearchTab.PLAYLISTS -> {
                                 SearchListItem(
                                     title = result.title ?: "Unknown Playlist",
@@ -193,6 +268,7 @@ fun SearchScreen(
                                     }
                                 )
                             }
+
                             SearchTab.ALBUMS -> {
                                 SearchListItem(
                                     title = result.title ?: "Unknown Album",
@@ -206,6 +282,7 @@ fun SearchScreen(
                                     }
                                 )
                             }
+
                             SearchTab.ARTISTS -> {
                                 SearchListItem(
                                     title = result.name ?: result.title ?: "Unknown Artist",
@@ -236,55 +313,70 @@ fun SearchListItem(
     onClick: () -> Unit,
     onAddToQueueOrPlaylist: (() -> Unit)? = null
 ) {
-    Row(
+    Surface(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = AbyssSurfaceContainer,
+        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.14f))
     ) {
-        AsyncImage(
-            model = thumbnail,
-            contentDescription = null,
-            modifier = Modifier
-                .size(56.dp)
-                .clip(if (isArtist) RoundedCornerShape(28.dp) else RoundedCornerShape(8.dp))
-                .background(DarkSurface2),
-            contentScale = ContentScale.Crop
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
         Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            AsyncImage(
+                model = thumbnail,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(if (isArtist) CircleShape else RoundedCornerShape(10.dp))
+                    .background(AbyssSurfaceHigh),
+                contentScale = ContentScale.Crop
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MistInkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PaleMist,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             if (onAddToQueueOrPlaylist != null) {
-                IconButton(onClick = onAddToQueueOrPlaylist) {
+                FilledTonalIconButton(
+                    onClick = onAddToQueueOrPlaylist,
+                    modifier = Modifier.size(34.dp),
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = AbyssSurfaceHigh,
+                        contentColor = SilverGray
+                    )
+                ) {
                     Icon(
                         imageVector = Icons.Default.Add,
                         contentDescription = "Add to Queue or Playlist",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        modifier = Modifier.size(18.dp)
                     )
                 }
+            } else {
+                Icon(
+                    imageVector = Icons.Default.PlayArrow,
+                    contentDescription = "Open",
+                    tint = SilverGray,
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            Icon(
-                imageVector = Icons.Default.PlayArrow,
-                contentDescription = "Open",
-                tint = NeonViolet
-            )
         }
     }
 }

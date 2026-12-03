@@ -12,6 +12,7 @@ import javax.inject.Inject
 
 data class LibraryUiState(
     val isLoading: Boolean = false,
+    val selectedTab: Int = 0,
     val likedTracks: List<LikedTrack> = emptyList(),
     val playlists: List<Playlist> = emptyList(),
     val blends: List<Blend> = emptyList(),
@@ -39,6 +40,10 @@ class LibraryViewModel @Inject constructor(
             }
         }
         loadAll()
+    }
+
+    fun selectTab(index: Int) {
+        _uiState.update { it.copy(selectedTab = index) }
     }
 
     fun loadAll() {

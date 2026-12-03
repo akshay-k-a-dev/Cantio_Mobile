@@ -29,6 +29,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.mp4.FragmentedMp4Extractor
 import androidx.media3.extractor.mp4.Mp4Extractor
 import androidx.media3.extractor.mkv.MatroskaExtractor
+import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import com.appplayer.music.MainActivity
@@ -36,6 +37,8 @@ import com.appplayer.music.R
 import com.appplayer.music.di.DownloadCache
 import com.appplayer.music.di.PlayerCache
 import com.appplayer.music.utils.YTPlayerUtils
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -170,7 +173,43 @@ class MusicService : MediaLibraryService(), Player.Listener {
     }
 
     private fun createMediaSession() {
-        mediaSession = MediaLibrarySession.Builder(this, player, object : MediaLibrarySession.Callback {})
+        mediaSession = MediaLibrarySession.Builder(
+            this,
+            player,
+            object : MediaLibrarySession.Callback {
+                override fun onGetLibraryRoot(
+                    session: MediaLibrarySession,
+                    browser: MediaSession.ControllerInfo,
+                    params: LibraryParams?
+                ): ListenableFuture<LibraryResult<MediaItem>> {
+                    val rootItem = MediaItem.Builder()
+                        .setMediaId("cantio_root")
+                        .setMediaMetadata(
+                            androidx.media3.common.MediaMetadata.Builder()
+                                .setTitle(getString(R.string.app_name))
+                                .setIsBrowsable(true)
+                                .setIsPlayable(false)
+                                .build()
+                        )
+                        .build()
+                    return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
+                }
+
+                override fun onPlaybackResumption(
+                    mediaSession: MediaSession,
+                    controller: MediaSession.ControllerInfo
+                ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                    val itemsWithStart = loadSavedResumptionQueue()
+                    return if (itemsWithStart != null) {
+                        Futures.immediateFuture(itemsWithStart)
+                    } else {
+                        Futures.immediateFailedFuture(
+                            UnsupportedOperationException("No saved playback state to resume")
+                        )
+                    }
+                }
+            }
+        )
             .setSessionActivity(
                 PendingIntent.getActivity(
                     this, 0,
@@ -179,6 +218,50 @@ class MusicService : MediaLibraryService(), Player.Listener {
                 )
             )
             .build()
+    }
+
+    private fun loadSavedResumptionQueue(): MediaSession.MediaItemsWithStartPosition? {
+        val queuePrefs = getSharedPreferences("cantio_queue_prefs", MODE_PRIVATE)
+        val jsonStr = queuePrefs.getString("queue_json", null) ?: return null
+        val savedIndex = queuePrefs.getInt("queue_index", 0)
+        val savedPosition = queuePrefs.getLong("queue_position", 0L).coerceAtLeast(0L)
+
+        return try {
+            val jsonArray = org.json.JSONArray(jsonStr)
+            val mediaItems = mutableListOf<MediaItem>()
+            for (i in 0 until jsonArray.length()) {
+                val obj = jsonArray.getJSONObject(i)
+                val videoId = obj.getString("videoId")
+                val title = obj.getString("title")
+                val artist = obj.getString("artist")
+                val artworkUri = obj.optString("artworkUri", "")
+
+                mediaItems.add(
+                    MediaItem.Builder()
+                        .setMediaId(videoId)
+                        .setCustomCacheKey(videoId)
+                        .setUri("https://music.youtube.com/watch?v=$videoId")
+                        .setMediaMetadata(
+                            androidx.media3.common.MediaMetadata.Builder()
+                                .setTitle(title)
+                                .setArtist(artist)
+                                .setArtworkUri(if (artworkUri.isNotEmpty()) artworkUri.toUri() else null)
+                                .setIsPlayable(true)
+                                .build()
+                        )
+                        .build()
+                )
+            }
+            if (mediaItems.isEmpty()) {
+                null
+            } else {
+                val safeIndex = savedIndex.coerceIn(0, mediaItems.lastIndex)
+                MediaSession.MediaItemsWithStartPosition(mediaItems, safeIndex, savedPosition)
+            }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to load saved playback resumption queue")
+            null
+        }
     }
 
     // ─── ResolvingDataSource ──────────────────────────────────────────────────
