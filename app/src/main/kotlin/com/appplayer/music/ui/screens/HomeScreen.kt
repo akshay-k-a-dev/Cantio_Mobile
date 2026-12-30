@@ -36,6 +36,7 @@ import com.appplayer.music.ui.components.DawnFmFilterPill
 import com.appplayer.music.ui.components.DawnFmRadioDial
 import com.appplayer.music.ui.components.LiquidGlassIconButton
 import com.appplayer.music.ui.components.LiquidGlassSurface
+import com.appplayer.music.ui.components.OfflineErrorCard
 import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.HomeViewModel
 import java.util.Calendar
@@ -56,6 +57,7 @@ fun HomeScreen(
     onNavigateToPlaylist: (String) -> Unit = {},
     onNavigateToBlend: (String) -> Unit = {},
     onNavigateToLibrary: () -> Unit = {},
+    onNavigateToOffline: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -235,38 +237,13 @@ fun HomeScreen(
             }
         } else if (uiState.error != null) {
             item {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = AbyssSurfaceContainer,
-                    border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.25f))
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Signal lost on Dawn FM", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = uiState.error ?: "Unable to tune recommendations",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PaleMist
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = { viewModel.refresh() },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SilverGray,
-                                contentColor = AbyssOnSilver
-                            ),
-                            shape = CircleShape
-                        ) {
-                            Text("Retune")
-                        }
-                    }
-                }
+                OfflineErrorCard(
+                    message = uiState.error,
+                    isNetworkError = uiState.isNetworkError,
+                    onGoToOffline = onNavigateToOffline,
+                    onRetry = { viewModel.refresh() },
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+                )
             }
         } else {
             val recs = uiState.recommendations

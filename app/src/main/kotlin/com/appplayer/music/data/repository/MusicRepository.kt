@@ -94,7 +94,7 @@ class MusicRepository @Inject constructor(
                 val response = api.search(query, limit)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.results ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Search failed", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── Track ───────────────────────────────────────────────────────────────
@@ -105,7 +105,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getTrackMetadata(videoId)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch track", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getRelatedTracks(videoId: String, limit: Int = 20): ApiResult<List<Track>> =
@@ -114,7 +114,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getRelatedTracks(videoId, limit)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.tracks ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch related", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── Recommendations ─────────────────────────────────────────────────────
@@ -128,7 +128,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch recommendations", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getPopularTracks(): ApiResult<List<Track>> =
@@ -149,7 +149,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch popular tracks", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── Likes ───────────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch likes", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun likeTrack(
@@ -182,7 +182,7 @@ class MusicRepository @Inject constructor(
                 val errBody = response.errorBody()?.string() ?: ""
                 ApiResult.Error(errBody.ifEmpty { "Failed to like track" }, response.code())
             }
-        }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+        }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
     }
 
     suspend fun unlikeTrack(videoId: String): ApiResult<Unit> =
@@ -198,7 +198,7 @@ class MusicRepository @Inject constructor(
                     val errBody = response.errorBody()?.string() ?: ""
                     ApiResult.Error(errBody.ifEmpty { "Failed to unlike track" }, response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun recordPlay(
@@ -212,7 +212,7 @@ class MusicRepository @Inject constructor(
             } else {
                 ApiResult.Error(response.errorBody()?.string() ?: "Failed to record play", response.code())
             }
-        }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+        }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
     }
 
     suspend fun isTrackLiked(videoId: String): ApiResult<Boolean> =
@@ -221,7 +221,7 @@ class MusicRepository @Inject constructor(
                 val response = api.isTrackLiked(videoId)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.isLiked ?: false)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to check like status", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── Playlists ────────────────────────────────────────────────────────────
@@ -237,7 +237,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch playlists", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getPlaylist(id: String): ApiResult<Playlist> =
@@ -246,7 +246,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getPlaylist(id)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!.playlist)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch playlist", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getPublicPlaylist(identifier: String): ApiResult<Playlist> =
@@ -255,7 +255,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getPublicPlaylist(identifier)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!.playlist)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch public playlist", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun createPlaylist(name: String, description: String? = null, isPublic: Boolean = false): ApiResult<Playlist> =
@@ -269,7 +269,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to create playlist", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun deletePlaylist(id: String): ApiResult<Unit> =
@@ -282,7 +282,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to delete playlist", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun updatePlaylist(id: String, name: String? = null, description: String? = null, isPublic: Boolean? = null): ApiResult<Playlist> =
@@ -300,7 +300,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to update playlist", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun addTrackToPlaylist(
@@ -319,7 +319,7 @@ class MusicRepository @Inject constructor(
                 val errBody = response.errorBody()?.string() ?: ""
                 ApiResult.Error(errBody.ifEmpty { "Failed to add track to playlist" }, response.code())
             }
-        }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+        }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
     }
 
     suspend fun removeTrackFromPlaylist(playlistId: String, trackId: String): ApiResult<Unit> =
@@ -332,7 +332,7 @@ class MusicRepository @Inject constructor(
                 } else {
                     ApiResult.Error(response.errorBody()?.string() ?: "Failed to remove track", response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── Blends ───────────────────────────────────────────────────────────────
@@ -343,7 +343,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getBlends()
                 if (response.isSuccessful) ApiResult.Success(response.body()?.blends ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch blends", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getBlend(id: String): ApiResult<Blend> =
@@ -352,7 +352,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getBlend(id)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!.blend)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch blend", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getBlendInvites(): ApiResult<List<BlendInvite>> =
@@ -361,7 +361,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getBlendInvites()
                 if (response.isSuccessful) ApiResult.Success(response.body()?.invites ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch invites", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun sendBlendInvite(email: String): ApiResult<Unit> =
@@ -370,7 +370,7 @@ class MusicRepository @Inject constructor(
                 val response = api.sendBlendInvite(BlendInviteRequest(email.lowercase().trim()))
                 if (response.isSuccessful) ApiResult.Success(Unit)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to send invite", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun acceptBlendInvite(inviteId: String): ApiResult<Blend> =
@@ -379,7 +379,7 @@ class MusicRepository @Inject constructor(
                 val response = api.acceptBlendInvite(inviteId)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!.blend)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to accept invite", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun rejectBlendInvite(inviteId: String): ApiResult<Unit> =
@@ -388,7 +388,7 @@ class MusicRepository @Inject constructor(
                 val response = api.rejectBlendInvite(inviteId)
                 if (response.isSuccessful) ApiResult.Success(Unit)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to reject invite", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun regenerateBlend(id: String): ApiResult<Blend> =
@@ -397,7 +397,7 @@ class MusicRepository @Inject constructor(
                 val response = api.regenerateBlend(id)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!.blend)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to regenerate blend", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun leaveBlend(id: String): ApiResult<Unit> =
@@ -406,7 +406,7 @@ class MusicRepository @Inject constructor(
                 val response = api.leaveBlend(id)
                 if (response.isSuccessful) ApiResult.Success(Unit)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to leave blend", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     // ─── YTMusic ─────────────────────────────────────────────────────────────
@@ -417,7 +417,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getYTMusicPlaylist(id)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.tracks ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to load YTM playlist", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getYTMusicAlbum(id: String): ApiResult<YTMusicAlbumResponse> =
@@ -426,7 +426,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getYTMusicAlbum(id)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to load album", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getYTMusicArtist(id: String): ApiResult<YTMusicArtistResponse> =
@@ -435,7 +435,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getYTMusicArtist(id)
                 if (response.isSuccessful && response.body() != null) ApiResult.Success(response.body()!!)
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to load artist", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun searchMusic(query: String, type: String, limit: Int = 20): ApiResult<List<SearchResult>> =
@@ -444,7 +444,7 @@ class MusicRepository @Inject constructor(
                 val response = api.searchMusic(query, type, limit)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.results ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Search failed", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getPublicPlaylists(query: String, limit: Int = 20): ApiResult<List<Playlist>> =
@@ -453,7 +453,7 @@ class MusicRepository @Inject constructor(
                 val response = api.getPublicPlaylists(query, limit)
                 if (response.isSuccessful) ApiResult.Success(response.body()?.playlists ?: emptyList())
                 else ApiResult.Error(response.errorBody()?.string() ?: "Failed to fetch public playlists", response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getLyrics(trackName: String, artistName: String, durationSecs: Int): ApiResult<LyricsResponseItem?> =
@@ -491,7 +491,7 @@ class MusicRepository @Inject constructor(
                 }
                 
                 ApiResult.Success(null)
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     private fun extractTitleCombinations(title: String): List<TitleCombo> {

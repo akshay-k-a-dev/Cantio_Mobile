@@ -20,6 +20,7 @@ data class BlendDetailUiState(
     val isLoading: Boolean = false,
     val blend: Blend? = null,
     val error: String? = null,
+    val isNetworkError: Boolean = false,
     val isRegenerating: Boolean = false,
     val isLeaving: Boolean = false
 )
@@ -43,13 +44,13 @@ class BlendDetailViewModel @Inject constructor(
 
     fun loadBlend() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, error = null) }
+            _uiState.update { it.copy(isLoading = true, error = null, isNetworkError = false) }
             when (val result = musicRepository.getBlend(blendId)) {
                 is ApiResult.Success -> _uiState.update {
                     it.copy(isLoading = false, blend = result.data)
                 }
                 is ApiResult.Error -> _uiState.update {
-                    it.copy(isLoading = false, error = result.message)
+                    it.copy(isLoading = false, error = result.message, isNetworkError = result.isNetworkError)
                 }
             }
         }

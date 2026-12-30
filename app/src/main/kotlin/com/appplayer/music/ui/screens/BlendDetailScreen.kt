@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,6 +28,7 @@ import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.playback.PlayerConnection
 import com.appplayer.music.ui.components.DawnFmOverflowMenu
 import com.appplayer.music.ui.components.LiquidGlassIconButton
+import com.appplayer.music.ui.components.OfflineErrorCard
 import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.BlendDetailViewModel
 
@@ -36,6 +38,7 @@ fun BlendDetailScreen(
     playerConnection: PlayerConnection,
     onBack: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
+    onNavigateToOffline: () -> Unit = {},
     viewModel: BlendDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -87,21 +90,18 @@ fun BlendDetailScreen(
                     CircularProgressIndicator(color = SilverGray)
                 }
             } else if (uiState.error != null && uiState.blend == null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(uiState.error ?: "Failed to load blend", color = StatusMutedCoral)
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            onClick = { viewModel.loadBlend() },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SilverGray,
-                                contentColor = AbyssOnSilver
-                            )
-                        ) {
-                            Text("Retry")
-                        }
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    OfflineErrorCard(
+                        message = uiState.error,
+                        isNetworkError = uiState.isNetworkError,
+                        onGoToOffline = onNavigateToOffline,
+                        onRetry = { viewModel.loadBlend() }
+                    )
                 }
             } else {
                 val blend = uiState.blend
@@ -207,6 +207,22 @@ fun BlendDetailScreen(
                                         Icon(Icons.Default.PlayArrow, contentDescription = null)
                                         Spacer(Modifier.width(6.dp))
                                         Text("Play All", color = AbyssOnSilver)
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val queue = tracks.map {
+                                                Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
+                                            }
+                                            playerConnection.playNext(queue)
+                                        },
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.45f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PaleMist),
+                                        modifier = Modifier.height(44.dp)
+                                    ) {
+                                        Icon(Icons.Default.QueuePlayNext, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Play Next", color = PaleMist)
                                     }
                                 }
 

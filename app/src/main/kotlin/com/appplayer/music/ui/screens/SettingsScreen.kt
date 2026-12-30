@@ -234,7 +234,7 @@ fun SettingsScreen(
                         try {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://music-mu-p6h9.vercel.app/forgot-password")
+                                android.net.Uri.parse("https://cantio.dpdns.org/forgot-password")
                             )
                             context.startActivity(intent)
                             android.widget.Toast.makeText(

@@ -486,6 +486,10 @@ class PlayerConnection @Inject constructor(
 
     fun playNext(track: Track) {
         val ctrl = controller ?: return
+        if (ctrl.mediaItemCount == 0) {
+            playQueue(listOf(track), 0)
+            return
+        }
         val mediaItem = MediaItem.Builder()
             .setMediaId(track.videoId)
             .setCustomCacheKey(track.videoId)
@@ -498,8 +502,37 @@ class PlayerConnection @Inject constructor(
                     .build()
             )
             .build()
-        val nextIndex = if (ctrl.mediaItemCount > 0) ctrl.currentMediaItemIndex + 1 else 0
+        val nextIndex = ctrl.currentMediaItemIndex + 1
         ctrl.addMediaItem(nextIndex, mediaItem)
+        saveQueueState()
+    }
+
+    fun playNext(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        scope.launch {
+            val ctrl = awaitController() ?: return@launch
+            if (ctrl.mediaItemCount == 0) {
+                playQueue(tracks, 0)
+                return@launch
+            }
+            val mediaItems = tracks.map { track ->
+                MediaItem.Builder()
+                    .setMediaId(track.videoId)
+                    .setCustomCacheKey(track.videoId)
+                    .setUri("https://music.youtube.com/watch?v=${track.videoId}")
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(track.title)
+                            .setArtist(track.artist)
+                            .setArtworkUri(track.thumbnail?.let { android.net.Uri.parse(it) })
+                            .build()
+                    )
+                    .build()
+            }
+            val nextIndex = (ctrl.currentMediaItemIndex + 1).coerceIn(0, ctrl.mediaItemCount)
+            ctrl.addMediaItems(nextIndex, mediaItems)
+            saveQueueState()
+        }
     }
 
     fun removeTrackAt(index: Int) {

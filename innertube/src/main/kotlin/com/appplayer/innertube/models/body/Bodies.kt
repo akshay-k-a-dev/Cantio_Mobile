@@ -6,15 +6,22 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Context(
     val client: ClientContext,
-    val user: UserContext? = null,
+    val user: UserContext? = UserContext(),
+    val request: RequestContext = RequestContext(),
     val thirdParty: ThirdPartyContext? = null
 ) {
+    @Serializable
+    data class RequestContext(
+        val internalExperimentFlags: List<String> = emptyList(),
+        val useSsl: Boolean = true
+    )
+
     @Serializable
     data class ClientContext(
         val clientName: String,
         val clientVersion: String,
-        val gl: String = "US",
-        val hl: String = "en",
+        val gl: String = java.util.Locale.getDefault().country.ifBlank { "US" },
+        val hl: String = java.util.Locale.getDefault().toLanguageTag().ifBlank { "en" },
         val deviceMake: String? = null,
         val deviceModel: String? = null,
         val osName: String? = null,
@@ -112,7 +119,13 @@ data class PlayerBody(
     @Serializable
     data class PlaybackContext(val contentPlaybackContext: ContentPlaybackContext) {
         @Serializable
-        data class ContentPlaybackContext(val signatureTimestamp: Int)
+        data class ContentPlaybackContext(
+            val signatureTimestamp: Int? = null,
+            val html5Preference: String = "HTML5_PREF_WANTS",
+            val vis: Int = 0,
+            val splay: Boolean = false,
+            val lactMilliseconds: String = "-1"
+        )
     }
 
     @Serializable

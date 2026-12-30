@@ -379,3 +379,69 @@ fun DawnFmOverflowMenu(
         }
     }
 }
+
+/**
+ * Clean Dawn FM offline / connection error card that never leaks server hostnames
+ * and offers a direct action to jump to the Library Offline tab.
+ */
+@Composable
+fun OfflineErrorCard(
+    message: String?,
+    isNetworkError: Boolean,
+    onGoToOffline: () -> Unit,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val displayMessage = if (isNetworkError || message.isNullOrBlank()) {
+        "You appear to be offline. Listen to your saved tracks and playlists."
+    } else {
+        message
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = AbyssSurfaceContainer,
+        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.25f))
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (isNetworkError) "You're offline" else "Couldn't load right now",
+                style = MaterialTheme.typography.titleMedium,
+                color = MistInkPrimary
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = displayMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = PaleMist
+            )
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onGoToOffline,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SilverGray,
+                        contentColor = AbyssOnSilver
+                    ),
+                    shape = CircleShape
+                ) {
+                    Text("Go to Offline", color = AbyssOnSilver)
+                }
+                if (onRetry != null) {
+                    OutlinedButton(
+                        onClick = onRetry,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.45f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = PaleMist)
+                    ) {
+                        Text("Retry", color = PaleMist)
+                    }
+                }
+            }
+        }
+    }
+}

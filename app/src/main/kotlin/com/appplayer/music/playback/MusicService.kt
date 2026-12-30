@@ -75,6 +75,7 @@ class MusicService : MediaLibraryService(), Player.Listener {
     }
 
     private val songClientMap = ConcurrentHashMap<String, String>()
+    private val preloadedNextIds = java.util.Collections.synchronizedSet(mutableSetOf<String>())
     private var lastFailedMediaId: String? = null
     private var previousMediaItemIndex: Int = C.INDEX_UNSET
     private var previousMediaItem: MediaItem? = null
@@ -153,11 +154,12 @@ class MusicService : MediaLibraryService(), Player.Listener {
             .setLoadControl(
                 DefaultLoadControl.Builder()
                     .setBufferDurationsMs(
-                        30_000,   // minBuffer
-                        120_000,  // maxBuffer
+                        20_000,   // minBuffer (aligned with ArchiveTune PRIMARY_MIN_BUFFER_MS)
+                        60_000,   // maxBuffer (aligned with ArchiveTune PRIMARY_MAX_BUFFER_MS)
                         2_500,    // bufferForPlayback
                         5_000     // bufferForPlaybackAfterRebuffer
                     )
+                    .setPrioritizeTimeOverSizeThresholds(true)
                     .build()
             )
             .build()
@@ -294,11 +296,12 @@ class MusicService : MediaLibraryService(), Player.Listener {
 
             Timber.d("RESOLVING STREAM: $mediaId")
 
-            // 2. Resolve fresh stream URL via InnerTube
+            // 2. Resolve fresh stream URL via InnerTube (respecting AudioQuality & metered network)
             val playbackData = kotlinx.coroutines.runBlocking {
                 ytPlayerUtils.playerResponseForPlayback(
                     videoId = mediaId,
-                    connectivityManager = connectivityManager
+                    connectivityManager = connectivityManager,
+                    audioQuality = settingsManager.getAudioQuality()
                 )
             }.getOrElse { throwable ->
                 Timber.e(throwable, "Stream resolution failed for $mediaId")
@@ -333,6 +336,7 @@ class MusicService : MediaLibraryService(), Player.Listener {
 
         val downloadCacheFactory = CacheDataSource.Factory()
             .setCache(downloadCache)
+            .setCacheWriteDataSinkFactory(null)
             .setUpstreamDataSourceFactory(playerCacheFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
 
@@ -516,6 +520,7 @@ class MusicService : MediaLibraryService(), Player.Listener {
 
     fun invalidateStreamCache(videoId: String) {
         songUrlCache.remove(videoId)
+        ytPlayerUtils.invalidatePlaybackCache(videoId)
     }
 
     private var crossfadeJob: Job? = null
@@ -589,15 +594,19 @@ class MusicService : MediaLibraryService(), Player.Listener {
                             player.volume = targetVolume * volumeFactor
                         }
                     } else if (position >= analysis.outroStart) {
-                        // Preload next track
+                        // Preload next track once per track ID (prevents 5 req/sec loop in 200ms ticker)
                         if (player.hasNextMediaItem()) {
                             val nextIndex = player.nextMediaItemIndex
                             val nextItem = player.getMediaItemAt(nextIndex)
                             val nextVideoId = nextItem.mediaId
-                            if (!songUrlCache.containsKey(nextVideoId)) {
+                            if (!songUrlCache.containsKey(nextVideoId) && preloadedNextIds.add(nextVideoId)) {
                                 serviceScope.launch(Dispatchers.IO) {
                                     try {
-                                        ytPlayerUtils.playerResponseForPlayback(nextVideoId, connectivityManager).getOrNull()?.let { data ->
+                                        ytPlayerUtils.playerResponseForPlayback(
+                                            videoId = nextVideoId,
+                                            connectivityManager = connectivityManager,
+                                            audioQuality = settingsManager.getAudioQuality()
+                                        ).getOrNull()?.let { data ->
                                             val expiryMs = System.currentTimeMillis() + (data.streamExpiresInSeconds * 1000L)
                                             songUrlCache[nextVideoId] = data.streamUrl to expiryMs
                                             songClientMap[nextVideoId] = data.streamClient

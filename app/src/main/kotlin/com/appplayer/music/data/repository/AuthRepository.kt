@@ -10,7 +10,33 @@ import javax.inject.Singleton
 
 sealed class ApiResult<out T> {
     data class Success<T>(val data: T) : ApiResult<T>()
-    data class Error(val message: String, val code: Int = -1) : ApiResult<Nothing>()
+    data class Error(val message: String, val code: Int = -1, val isNetworkError: Boolean = false) : ApiResult<Nothing>()
+}
+
+fun sanitizeThrowableMessage(throwable: Throwable): Pair<String, Boolean> {
+    val raw = throwable.message.orEmpty()
+    val isNetwork = throwable is java.net.UnknownHostException ||
+        throwable is java.net.ConnectException ||
+        throwable is java.net.SocketTimeoutException ||
+        throwable is javax.net.ssl.SSLException ||
+        throwable is java.io.IOException ||
+        raw.contains("Unable to resolve host", ignoreCase = true) ||
+        raw.contains("Failed to connect", ignoreCase = true) ||
+        raw.contains("No address associated with hostname", ignoreCase = true) ||
+        raw.contains("timeout", ignoreCase = true)
+    if (isNetwork) {
+        return "No internet connection" to true
+    }
+    val hasHostLeak = raw.contains("http://", ignoreCase = true) ||
+        raw.contains("https://", ignoreCase = true) ||
+        raw.contains("vercel.app", ignoreCase = true) ||
+        raw.contains("cantio.dpdns.org", ignoreCase = true) ||
+        raw.contains("youtube.com", ignoreCase = true)
+    return if (hasHostLeak || raw.isBlank()) {
+        "Unable to connect right now" to true
+    } else {
+        raw to false
+    }
 }
 
 @Singleton
@@ -51,7 +77,7 @@ class AuthRepository @Inject constructor(
                 val response = api.sendOtp(SendOtpRequest(email.lowercase().trim(), purpose))
                 if (response.isSuccessful) ApiResult.Success(Unit)
                 else ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to send OTP"), response.code())
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun register(
@@ -73,7 +99,7 @@ class AuthRepository @Inject constructor(
             } else {
                 ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Registration failed"), response.code())
             }
-        }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+        }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
     }
 
     suspend fun login(email: String, password: String): ApiResult<AuthResponse> =
@@ -90,7 +116,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Login failed"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun getMe(): ApiResult<UserProfile> = withContext(Dispatchers.IO) {
@@ -101,7 +127,7 @@ class AuthRepository @Inject constructor(
             } else {
                 ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to fetch profile"), response.code())
             }
-        }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+        }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
     }
 
     suspend fun resetPassword(email: String, otp: String, newPassword: String): ApiResult<SuccessResponse> =
@@ -113,7 +139,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to reset password"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<SuccessResponse> =
@@ -125,7 +151,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to change password"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun needsOnboarding(): ApiResult<NeedsOnboardingResponse> =
@@ -137,7 +163,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to check onboarding"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun savePreferences(preferences: UserPreferences): ApiResult<PreferencesResponse> =
@@ -149,7 +175,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to save preferences"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     suspend fun seedRecommendations(): ApiResult<SeedResponse> =
@@ -161,7 +187,7 @@ class AuthRepository @Inject constructor(
                 } else {
                     ApiResult.Error(parseErrorBody(response.errorBody()?.string(), "Failed to seed recommendations"), response.code())
                 }
-            }.getOrElse { ApiResult.Error(it.message ?: "Network error") }
+            }.getOrElse { val (msg, isNet) = sanitizeThrowableMessage(it); ApiResult.Error(msg, isNetworkError = isNet) }
         }
 
     fun logout() = tokenManager.clear()

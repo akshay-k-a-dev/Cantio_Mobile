@@ -44,7 +44,11 @@ object BotGuardTokenGenerator {
     private const val WARM_TIMEOUT_MS = 5_000L
     private const val PLAYER_TOKEN_CACHE_SIZE = 200
 
-    private val httpClient = OkHttpClient()
+    private val httpClient = OkHttpClient.Builder()
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .build()
 
     private var appContext: Context? = null
     private var permanentlyBroken = false

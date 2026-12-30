@@ -89,13 +89,21 @@ class InnerTube {
     private fun HttpRequestBuilder.ytClient(client: YouTubeClient, setLogin: Boolean = false) {
         contentType(ContentType.Application.Json)
 
-        // Route to the correct YouTube API host based on the client's origin.
-        // WEB_REMIX and IOS_MUSIC/ANDROID_MUSIC route to music.youtube.com;
-        // all other clients route to www.youtube.com.
-        // Using the wrong host causes 400 Bad Request errors.
         val clientOrigin = client.origin
+        val requestOrigin = when {
+            client.clientName.equals("WEB_REMIX", ignoreCase = true) -> YouTubeClient.ORIGIN_YOUTUBE_MUSIC
+            client.clientName.equals("MWEB", ignoreCase = true) -> "https://m.youtube.com"
+            else -> "https://www.youtube.com"
+        }
+        val requestReferer = client.referer ?: when {
+            client.clientName.equals("WEB_REMIX", ignoreCase = true) -> YouTubeClient.REFERER_YOUTUBE_MUSIC
+            client.clientName.equals("MWEB", ignoreCase = true) -> "https://m.youtube.com/"
+            client.clientName.startsWith("TVHTML5", ignoreCase = true) -> "https://www.youtube.com/tv"
+            else -> "https://www.youtube.com/"
+        }
         val baseUrl = when {
             clientOrigin != null && clientOrigin.contains("music.youtube.com") -> YouTubeClient.API_URL_YOUTUBE_MUSIC
+            client.clientName.equals("MWEB", ignoreCase = true) -> "https://m.youtube.com/youtubei/v1/"
             else -> YouTubeClient.API_URL
         }
         val parsedUrl = io.ktor.http.Url(baseUrl)
@@ -108,12 +116,11 @@ class InnerTube {
 
         headers {
             append("X-Goog-Api-Format-Version", "1")
-            // clientId goes into X-YouTube-Client-Name, NOT clientName string
             append("X-YouTube-Client-Name", client.clientId)
             append("X-YouTube-Client-Version", client.clientVersion)
-            // Origin for web clients — required to avoid CORS rejection
+            append("X-Origin", requestOrigin)
+            append("Referer", requestReferer)
             client.origin?.let { append("Origin", it) }
-            client.referer?.let { append("Referer", it) }
             visitorData?.let { append("X-Goog-Visitor-Id", it) }
             if (setLogin) {
                 cookie?.let { append("Cookie", it) }
@@ -160,12 +167,18 @@ class InnerTube {
             ytClient(client, setLogin = setLogin)
             setBody(
                 PlayerBody(
-                    context = Context.fromClient(client, visitorData),
+                    context = Context.fromClient(client, visitorData).let { ctx ->
+                        if (client.isEmbedded) {
+                            ctx.copy(thirdParty = Context.ThirdPartyContext(embedUrl = "https://www.reddit.com/"))
+                        } else {
+                            ctx
+                        }
+                    },
                     videoId = videoId,
                     playlistId = playlistId,
-                    playbackContext = if (client.useSignatureTimestamp && signatureTimestamp != null) {
+                    playbackContext = if (client.useSignatureTimestamp) {
                         PlayerBody.PlaybackContext(
-                            PlayerBody.PlaybackContext.ContentPlaybackContext(signatureTimestamp)
+                            PlayerBody.PlaybackContext.ContentPlaybackContext(signatureTimestamp = signatureTimestamp)
                         )
                     } else null,
                     serviceIntegrityDimensions = if (client.useWebPoTokens && poToken != null) {
@@ -225,7 +238,7 @@ class InnerTube {
     suspend fun visitorDataRequest(): HttpResponse = withRetry {
         httpClient.get("https://music.youtube.com/") {
             header("X-YouTube-Client-Name", "67")
-            header("X-YouTube-Client-Version", "1.20241127.01.00")
+            header("X-YouTube-Client-Version", "1.20260707.12.00")
         }
     }
 }

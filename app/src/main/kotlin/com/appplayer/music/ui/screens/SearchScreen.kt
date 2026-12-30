@@ -31,6 +31,7 @@ import com.appplayer.music.playback.PlayerConnection
 import com.appplayer.music.ui.components.AddToQueueOrPlaylistDialog
 import com.appplayer.music.ui.components.DawnFmFilterPill
 import com.appplayer.music.ui.components.LiquidGlassSurface
+import com.appplayer.music.ui.components.OfflineErrorCard
 import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.SearchTab
 import com.appplayer.music.viewmodel.SearchViewModel
@@ -41,6 +42,7 @@ fun SearchScreen(
     onNavigateToNowPlaying: () -> Unit,
     onNavigateToYTMusicDetail: (type: String, id: String) -> Unit,
     onNavigateToPlaylist: (id: String) -> Unit,
+    onNavigateToOffline: () -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -167,7 +169,10 @@ fun SearchScreen(
                 onAddToPlaylist = { playlistId ->
                     viewModel.addTrackToPlaylist(playlistId, trackWithOptions!!)
                 },
-                onDismiss = { trackWithOptions = null }
+                onDismiss = { trackWithOptions = null },
+                isDownloaded = uiState.downloadedTrackIds.contains(trackWithOptions!!.videoId),
+                isDownloading = uiState.downloadingTrackIds.contains(trackWithOptions!!.videoId),
+                onToggleDownload = { viewModel.toggleDownload(trackWithOptions!!) }
             )
         }
 
@@ -180,10 +185,11 @@ fun SearchScreen(
             if (uiState.isLoading) {
                 CircularProgressIndicator(color = SilverGray)
             } else if (uiState.error != null) {
-                Text(
-                    text = uiState.error ?: "An error occurred",
-                    color = StatusMutedCoral,
-                    modifier = Modifier.padding(16.dp)
+                OfflineErrorCard(
+                    message = uiState.error,
+                    isNetworkError = uiState.isNetworkError,
+                    onGoToOffline = onNavigateToOffline,
+                    modifier = Modifier.padding(horizontal = 20.dp)
                 )
             } else if (uiState.results.isEmpty()) {
                 Column(

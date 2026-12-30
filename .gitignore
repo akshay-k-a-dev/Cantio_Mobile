@@ -13,6 +13,8 @@ local.properties
 *.jks
 *.abb
 Archivetune/
+ArchiveTune/
+ArchiveTune/ref/
 core-at/
 morideobfuscator-at/
 app/release.keystore

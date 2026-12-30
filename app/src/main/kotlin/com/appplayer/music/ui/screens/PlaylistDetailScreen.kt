@@ -5,12 +5,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +32,7 @@ import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.playback.PlayerConnection
 import com.appplayer.music.ui.components.DawnFmOverflowMenu
 import com.appplayer.music.ui.components.LiquidGlassIconButton
+import com.appplayer.music.ui.components.OfflineErrorCard
 import com.appplayer.music.ui.theme.*
 import com.appplayer.music.viewmodel.PlaylistDetailViewModel
 
@@ -38,6 +43,7 @@ fun PlaylistDetailScreen(
     onBack: () -> Unit,
     onNavigateToSearch: () -> Unit,
     onNavigateToNowPlaying: () -> Unit,
+    onNavigateToOffline: () -> Unit = {},
     viewModel: PlaylistDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -84,26 +90,26 @@ fun PlaylistDetailScreen(
                     CircularProgressIndicator(color = SilverGray)
                 }
             } else if (uiState.error != null && uiState.playlist == null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(uiState.error ?: "Failed to load playlist", color = StatusMutedCoral)
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            onClick = { viewModel.loadPlaylist() },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = SilverGray,
-                                contentColor = AbyssOnSilver
-                            )
-                        ) {
-                            Text("Retry")
-                        }
-                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    OfflineErrorCard(
+                        message = uiState.error,
+                        isNetworkError = uiState.isNetworkError,
+                        onGoToOffline = onNavigateToOffline,
+                        onRetry = { viewModel.loadPlaylist() }
+                    )
                 }
             } else {
                 val playlist = uiState.playlist
                 if (playlist != null) {
                     val tracks = playlist.tracks ?: emptyList()
+                    val domainTracks = remember(tracks) {
+                        tracks.map { Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration) }
+                    }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -178,7 +184,7 @@ fun PlaylistDetailScreen(
                                         }
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            text = "${tracks.size} tracks",
+                                            text = if (uiState.isOfflineCopy) "${tracks.size} tracks · Offline" else "${tracks.size} tracks",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MutedCyan
                                         )
@@ -187,64 +193,128 @@ fun PlaylistDetailScreen(
                             }
                         }
 
-                        // Play & Visibility Actions
+                        // Play, Play Next, Download & Visibility Actions
                         item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                if (tracks.isNotEmpty()) {
-                                    Button(
-                                        onClick = {
-                                            val queue = tracks.map {
-                                                Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
+                                if (domainTracks.isNotEmpty()) {
+                                    item {
+                                        Button(
+                                            onClick = {
+                                                playerConnection.playQueue(domainTracks, 0)
+                                                onNavigateToNowPlaying()
+                                            },
+                                            shape = CircleShape,
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = SilverGray,
+                                                contentColor = AbyssOnSilver
+                                            ),
+                                            modifier = Modifier.height(44.dp)
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Play All", color = AbyssOnSilver)
+                                        }
+                                    }
+
+                                    item {
+                                        OutlinedButton(
+                                            onClick = { playerConnection.playNext(domainTracks) },
+                                            shape = CircleShape,
+                                            border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.45f)),
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PaleMist),
+                                            modifier = Modifier.height(44.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.QueuePlayNext,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Play Next", color = PaleMist)
+                                        }
+                                    }
+
+                                    item {
+                                        OutlinedButton(
+                                            onClick = {
+                                                if (uiState.isPlaylistDownloaded) {
+                                                    viewModel.removeDownloadedPlaylist()
+                                                } else if (!uiState.isPlaylistDownloading) {
+                                                    viewModel.downloadPlaylist()
+                                                }
+                                            },
+                                            shape = CircleShape,
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (uiState.isPlaylistDownloaded) SilverGray else SteelBlue.copy(alpha = 0.45f)
+                                            ),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = if (uiState.isPlaylistDownloaded) SilverGray else PaleMist
+                                            ),
+                                            modifier = Modifier.height(44.dp)
+                                        ) {
+                                            if (uiState.isPlaylistDownloading) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(16.dp),
+                                                    strokeWidth = 2.dp,
+                                                    color = SilverGray
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("Saving…", color = PaleMist)
+                                            } else {
+                                                Icon(
+                                                    imageVector = if (uiState.isPlaylistDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    text = if (uiState.isPlaylistDownloaded) "Saved" else "Download",
+                                                    color = if (uiState.isPlaylistDownloaded) SilverGray else PaleMist
+                                                )
                                             }
-                                            playerConnection.playQueue(queue, 0)
-                                            onNavigateToNowPlaying()
-                                        },
-                                        shape = CircleShape,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = SilverGray,
-                                            contentColor = AbyssOnSilver
-                                        ),
-                                        modifier = Modifier.height(44.dp)
-                                    ) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = null)
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Play All", color = AbyssOnSilver)
+                                        }
                                     }
                                 }
 
-                                OutlinedButton(
-                                    onClick = { viewModel.togglePublic(!playlist.isPublic) },
-                                    enabled = !uiState.isUpdatingPublic,
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.45f)),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PaleMist),
-                                    modifier = Modifier.height(44.dp)
-                                ) {
-                                    Text(if (playlist.isPublic) "Public" else "Private", color = PaleMist)
-                                }
+                                if (!uiState.isOfflineCopy) {
+                                    item {
+                                        OutlinedButton(
+                                            onClick = { viewModel.togglePublic(!playlist.isPublic) },
+                                            enabled = !uiState.isUpdatingPublic,
+                                            shape = CircleShape,
+                                            border = BorderStroke(1.dp, SteelBlue.copy(alpha = 0.45f)),
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = PaleMist),
+                                            modifier = Modifier.height(44.dp)
+                                        ) {
+                                            Text(if (playlist.isPublic) "Public" else "Private", color = PaleMist)
+                                        }
+                                    }
 
-                                if (playlist.isPublic) {
-                                    LiquidGlassIconButton(
-                                        onClick = {
-                                            val shareUrl = "https://music-mu-lovat.vercel.app/public/playlist/${playlist.id}"
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(
-                                                    Intent.EXTRA_TEXT,
-                                                    "Listen to \"${playlist.name}\" on Cantio: $shareUrl"
-                                                )
-                                            }
-                                            context.startActivity(Intent.createChooser(intent, "Share Playlist"))
-                                        },
-                                        icon = Icons.Default.Share,
-                                        contentDescription = "Share"
-                                    )
+                                    if (playlist.isPublic) {
+                                        item {
+                                            LiquidGlassIconButton(
+                                                onClick = {
+                                                    val shareUrl = "https://cantio.dpdns.org/public/playlist/${playlist.id}"
+                                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                                        type = "text/plain"
+                                                        putExtra(
+                                                            Intent.EXTRA_TEXT,
+                                                            "Listen to \"${playlist.name}\" on Cantio: $shareUrl"
+                                                        )
+                                                    }
+                                                    context.startActivity(Intent.createChooser(intent, "Share Playlist"))
+                                                },
+                                                icon = Icons.Default.Share,
+                                                contentDescription = "Share"
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -276,12 +346,13 @@ fun PlaylistDetailScreen(
                             }
                         } else {
                             itemsIndexed(tracks) { index, track ->
+                                val domainTrack = domainTracks[index]
+                                val isTrackDownloaded = uiState.downloadedTrackIds.contains(track.trackId)
+                                val isTrackDownloading = uiState.downloadingTrackIds.contains(track.trackId)
+
                                 Surface(
                                     onClick = {
-                                        val queue = tracks.map {
-                                            Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
-                                        }
-                                        playerConnection.playQueue(queue, index)
+                                        playerConnection.playQueue(domainTracks, index)
                                         onNavigateToNowPlaying()
                                     },
                                     modifier = Modifier
@@ -321,15 +392,28 @@ fun PlaylistDetailScreen(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                            Text(
-                                                text = track.artist,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = PaleMist,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                if (isTrackDownloaded) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.DownloadDone,
+                                                        contentDescription = "Saved offline",
+                                                        tint = MutedCyan,
+                                                        modifier = Modifier.size(14.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = track.artist,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = PaleMist,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
-                                        if (uiState.isRemoving == track.trackId) {
+                                        if (uiState.isRemoving == track.trackId || isTrackDownloading) {
                                             CircularProgressIndicator(
                                                 modifier = Modifier
                                                     .padding(12.dp)
@@ -338,18 +422,23 @@ fun PlaylistDetailScreen(
                                                 color = SilverGray
                                             )
                                         } else {
+                                            val menuItems = mutableListOf(
+                                                "Play now" to {
+                                                    playerConnection.playQueue(domainTracks, index)
+                                                    onNavigateToNowPlaying()
+                                                },
+                                                "Play next" to { playerConnection.playNext(domainTrack) },
+                                                (if (isTrackDownloaded) "Remove offline" else "Download offline") to {
+                                                    if (isTrackDownloaded) viewModel.removeDownloadedTrack(track.trackId)
+                                                    else viewModel.downloadTrack(domainTrack)
+                                                }
+                                            )
+                                            if (!uiState.isOfflineCopy) {
+                                                menuItems.add("Remove from playlist" to { viewModel.removeTrack(track.trackId) })
+                                            }
                                             DawnFmOverflowMenu(
-                                                items = listOf(
-                                                    "Play now" to {
-                                                        val queue = tracks.map {
-                                                            Track(it.trackId, it.title, it.artist, it.thumbnail, it.duration)
-                                                        }
-                                                        playerConnection.playQueue(queue, index)
-                                                        onNavigateToNowPlaying()
-                                                    },
-                                                    "Remove from playlist" to { viewModel.removeTrack(track.trackId) }
-                                                ),
-                                                destructiveIndex = 1
+                                                items = menuItems,
+                                                destructiveIndex = if (!uiState.isOfflineCopy) menuItems.lastIndex else -1
                                             )
                                         }
                                     }

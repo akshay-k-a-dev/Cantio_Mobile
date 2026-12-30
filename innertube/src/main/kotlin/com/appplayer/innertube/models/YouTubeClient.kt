@@ -87,6 +87,7 @@ data class YouTubeClient(
             clientId = "21",
             clientVersion = "7.27.52",
             userAgent = "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002; Cronet/132.0.6834.79) gzip",
+            useSignatureTimestamp = true,
             osName = "Android",
             osVersion = "15",
             deviceMake = "Google",
@@ -102,8 +103,8 @@ data class YouTubeClient(
             clientId = "3",
             clientVersion = "21.26.364",
             userAgent = "com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip",
-            loginSupported = false,
-            useSignatureTimestamp = false,
+            loginSupported = true,
+            useSignatureTimestamp = true,
             osName = "Android",
             osVersion = "11",
         )
@@ -172,10 +173,10 @@ data class YouTubeClient(
             clientId = "2",
             clientVersion = "2.20260708.05.00",
             userAgent = "Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36",
-            referer = "https://www.youtube.com/",
-            origin = "https://www.youtube.com",
-            useSignatureTimestamp = true,
-            useWebPoTokens = false
+            referer = "https://m.youtube.com/",
+            origin = "https://m.youtube.com",
+            useSignatureTimestamp = false,
+            useWebPoTokens = true
         )
 
         // ─── API constants ────────────────────────────────────────────────────

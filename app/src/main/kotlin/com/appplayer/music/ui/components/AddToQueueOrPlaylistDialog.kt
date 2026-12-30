@@ -6,6 +6,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlaylistAdd
@@ -27,7 +29,10 @@ fun AddToQueueOrPlaylistDialog(
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isDownloaded: Boolean = false,
+    isDownloading: Boolean = false,
+    onToggleDownload: (() -> Unit)? = null
 ) {
     var showPlaylistSelection by remember { mutableStateOf(false) }
 
@@ -88,6 +93,23 @@ fun AddToQueueOrPlaylistDialog(
                         label = "Add to Playlist…",
                         onClick = { showPlaylistSelection = true }
                     )
+
+                    if (onToggleDownload != null) {
+                        DialogActionRow(
+                            icon = if (isDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
+                            label = when {
+                                isDownloading -> "Downloading…"
+                                isDownloaded -> "Remove offline copy"
+                                else -> "Download offline"
+                            },
+                            onClick = {
+                                if (!isDownloading) {
+                                    onToggleDownload()
+                                }
+                                onDismiss()
+                            }
+                        )
+                    }
                 }
             } else {
                 Column(

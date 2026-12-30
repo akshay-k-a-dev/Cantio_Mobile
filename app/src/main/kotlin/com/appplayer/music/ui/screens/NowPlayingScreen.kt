@@ -563,8 +563,21 @@ fun NowPlayingScreen(
                     }
 
                     val isLiked by nowPlayingViewModel.isCurrentTrackLiked.collectAsState()
+                    val isDownloaded by nowPlayingViewModel.isCurrentTrackDownloaded.collectAsState()
+                    val isDownloading by nowPlayingViewModel.isCurrentTrackDownloading.collectAsState()
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiquidGlassIconButton(
+                            onClick = { nowPlayingViewModel.toggleDownload() },
+                            icon = if (isDownloaded) Icons.Default.DownloadDone else Icons.Default.Download,
+                            contentDescription = when {
+                                isDownloading -> "Downloading"
+                                isDownloaded -> "Remove offline copy"
+                                else -> "Download offline"
+                            },
+                            tint = if (isDownloaded || isDownloading) SilverGray else PaleMist,
+                            isActive = isDownloaded || isDownloading
+                        )
                         LiquidGlassIconButton(
                             onClick = {
                                 nowPlayingViewModel.loadPlaylists()

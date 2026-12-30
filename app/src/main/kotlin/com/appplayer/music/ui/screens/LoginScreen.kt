@@ -190,7 +190,7 @@ fun LoginScreen(
                                 try {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://music-mu-p6h9.vercel.app/forgot-password")
+                                        android.net.Uri.parse("https://cantio.dpdns.org/forgot-password")
                                     )
                                     context.startActivity(intent)
                                     android.widget.Toast.makeText(

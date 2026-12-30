@@ -220,6 +220,18 @@ fun AppContent(
     }
 
     val startDestination = if (isLoggedIn) Screen.HOME else Screen.LOGIN
+    var requestedLibraryTab by remember { mutableStateOf<Int?>(null) }
+
+    val navigateToOffline: () -> Unit = {
+        requestedLibraryTab = 3
+        navController.navigate(Screen.LIBRARY) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     CompositionLocalProvider(LocalBottomDockPadding provides bottomDockHeight) {
         Box(
@@ -294,7 +306,8 @@ fun AppContent(
                                 launchSingleTop = true
                                 restoreState = true
                             }
-                        }
+                        },
+                        onNavigateToOffline = navigateToOffline
                     )
                 }
 
@@ -303,7 +316,8 @@ fun AppContent(
                         playerConnection = playerConnection,
                         onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) },
                         onNavigateToYTMusicDetail = { type, id -> navController.navigate(Screen.ytmusicDetail(type, id)) },
-                        onNavigateToPlaylist = { id -> navController.navigate(Screen.playlistDetail(id)) }
+                        onNavigateToPlaylist = { id -> navController.navigate(Screen.playlistDetail(id)) },
+                        onNavigateToOffline = navigateToOffline
                     )
                 }
 
@@ -312,7 +326,9 @@ fun AppContent(
                         playerConnection = playerConnection,
                         onNavigateToPlaylist = { id -> navController.navigate(Screen.playlistDetail(id)) },
                         onNavigateToBlend = { id -> navController.navigate(Screen.blendDetail(id)) },
-                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) }
+                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) },
+                        requestedTab = requestedLibraryTab,
+                        onRequestedTabConsumed = { requestedLibraryTab = null }
                     )
                 }
 
@@ -328,7 +344,8 @@ fun AppContent(
                         playerConnection = playerConnection,
                         onBack = { navController.popBackStack() },
                         onNavigateToSearch = { navController.navigate(Screen.SEARCH) },
-                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) }
+                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) },
+                        onNavigateToOffline = navigateToOffline
                     )
                 }
 
@@ -336,7 +353,8 @@ fun AppContent(
                     BlendDetailScreen(
                         playerConnection = playerConnection,
                         onBack = { navController.popBackStack() },
-                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) }
+                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) },
+                        onNavigateToOffline = navigateToOffline
                     )
                 }
 
@@ -344,7 +362,8 @@ fun AppContent(
                     YTMusicDetailScreen(
                         playerConnection = playerConnection,
                         onBack = { navController.popBackStack() },
-                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) }
+                        onNavigateToNowPlaying = { navController.navigate(Screen.NOW_PLAYING) },
+                        onNavigateToOffline = navigateToOffline
                     )
                 }
 

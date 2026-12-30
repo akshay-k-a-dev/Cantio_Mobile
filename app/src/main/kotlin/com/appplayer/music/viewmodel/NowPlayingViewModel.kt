@@ -2,9 +2,10 @@ package com.appplayer.music.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.appplayer.music.data.api.models.LikedTrack
+import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.data.repository.ApiResult
 import com.appplayer.music.data.repository.MusicRepository
+import com.appplayer.music.data.repository.OfflineRepository
 import com.appplayer.music.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -14,6 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class NowPlayingViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
+    private val offlineRepository: OfflineRepository,
     private val playerConnection: PlayerConnection
 ) : ViewModel() {
 
@@ -25,6 +27,20 @@ class NowPlayingViewModel @Inject constructor(
         _likedTrackIds
     ) { current, likedIds ->
         current?.videoId != null && likedIds.contains(current.videoId)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isCurrentTrackDownloaded: StateFlow<Boolean> = combine(
+        playerConnection.currentTrack,
+        offlineRepository.savedTracks
+    ) { current, saved ->
+        current?.videoId != null && saved.any { it.videoId == current.videoId }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isCurrentTrackDownloading: StateFlow<Boolean> = combine(
+        playerConnection.currentTrack,
+        offlineRepository.downloadingTrackIds
+    ) { current, downloading ->
+        current?.videoId != null && downloading.contains(current.videoId)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     init {
@@ -47,7 +63,6 @@ class NowPlayingViewModel @Inject constructor(
         val videoId = current.videoId
         val isCurrentlyLiked = isCurrentTrackLiked.value
 
-        // Immediate optimistic update so the UI responds instantly
         if (isCurrentlyLiked) {
             _likedTrackIds.update { it - videoId }
         } else {
@@ -58,7 +73,6 @@ class NowPlayingViewModel @Inject constructor(
             if (isCurrentlyLiked) {
                 val result = musicRepository.unlikeTrack(videoId)
                 if (result is ApiResult.Error) {
-                    // Revert optimistic update on failure
                     _likedTrackIds.update { it + videoId }
                 }
             } else {
@@ -70,10 +84,26 @@ class NowPlayingViewModel @Inject constructor(
                     duration = (playerConnection.playbackDuration.value / 1000).toInt()
                 )
                 if (result is ApiResult.Error) {
-                    // Revert optimistic update on failure
                     _likedTrackIds.update { it - videoId }
                 }
             }
+        }
+    }
+
+    fun toggleDownload() {
+        val current = playerConnection.currentTrack.value ?: return
+        if (isCurrentTrackDownloaded.value) {
+            offlineRepository.removeDownloadedTrack(current.videoId)
+        } else if (!isCurrentTrackDownloading.value) {
+            offlineRepository.downloadTrack(
+                Track(
+                    videoId = current.videoId,
+                    title = current.title,
+                    artist = current.artist,
+                    thumbnail = current.artworkUri,
+                    duration = (playerConnection.playbackDuration.value / 1000).toInt().takeIf { it > 0 }
+                )
+            )
         }
     }
 

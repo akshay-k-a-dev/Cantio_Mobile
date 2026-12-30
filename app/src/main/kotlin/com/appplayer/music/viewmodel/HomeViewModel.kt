@@ -22,7 +22,8 @@ data class HomeUiState(
     val playlists: List<Playlist> = emptyList(),
     val likedTracks: List<LikedTrack> = emptyList(),
     val blends: List<Blend> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val isNetworkError: Boolean = false
 )
 
 @HiltViewModel
@@ -93,6 +94,7 @@ class HomeViewModel @Inject constructor(
 
             var hasError = false
             var errorMessage: String? = null
+            var isNetError = false
 
             if (recResult is ApiResult.Success<*>) {
                 (recResult.data as? Recommendations)?.let { data ->
@@ -101,6 +103,7 @@ class HomeViewModel @Inject constructor(
             } else if (recResult is ApiResult.Error) {
                 hasError = true
                 errorMessage = recResult.message
+                isNetError = recResult.isNetworkError
             }
 
             if (popularResult is ApiResult.Success<*>) {
@@ -110,13 +113,15 @@ class HomeViewModel @Inject constructor(
             } else if (popularResult is ApiResult.Error) {
                 if (errorMessage == null) {
                     errorMessage = popularResult.message
+                    isNetError = popularResult.isNetworkError
                 }
             }
 
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    error = if (hasError) errorMessage else null
+                    error = if (hasError) errorMessage else null,
+                    isNetworkError = hasError && isNetError
                 )
             }
         }

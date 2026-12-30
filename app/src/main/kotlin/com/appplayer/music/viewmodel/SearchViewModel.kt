@@ -7,6 +7,7 @@ import com.appplayer.music.data.api.models.Track
 import com.appplayer.music.data.api.models.Playlist
 import com.appplayer.music.data.repository.ApiResult
 import com.appplayer.music.data.repository.MusicRepository
+import com.appplayer.music.data.repository.OfflineRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -24,12 +25,16 @@ data class SearchUiState(
     val query: String = "",
     val activeTab: SearchTab = SearchTab.SONGS,
     val results: List<SearchResult> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val isNetworkError: Boolean = false,
+    val downloadedTrackIds: Set<String> = emptySet(),
+    val downloadingTrackIds: Set<String> = emptySet()
 )
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
-    val musicRepository: MusicRepository
+    val musicRepository: MusicRepository,
+    private val offlineRepository: OfflineRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -50,6 +55,16 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             musicRepository.playlists.collect { list ->
                 _playlists.value = list
+            }
+        }
+        viewModelScope.launch {
+            offlineRepository.savedTracks.collect { list ->
+                _uiState.update { it.copy(downloadedTrackIds = list.map { t -> t.videoId }.toSet()) }
+            }
+        }
+        viewModelScope.launch {
+            offlineRepository.downloadingTrackIds.collect { ids ->
+                _uiState.update { it.copy(downloadingTrackIds = ids) }
             }
         }
 
@@ -122,7 +137,8 @@ class SearchViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         results = mergedResults,
-                        error = if (mergedResults.isEmpty()) errorMessage else null
+                        error = if (mergedResults.isEmpty()) errorMessage else null,
+                        isNetworkError = mergedResults.isEmpty() && ((publicRes is ApiResult.Error && publicRes.isNetworkError) || (ytRes is ApiResult.Error && ytRes.isNetworkError))
                     )
                 }
             } else {
@@ -150,7 +166,7 @@ class SearchViewModel @Inject constructor(
                         }
                     }
                     is ApiResult.Error -> _uiState.update {
-                        it.copy(isLoading = false, error = result.message)
+                        it.copy(isLoading = false, error = result.message, isNetworkError = result.isNetworkError)
                     }
                 }
             }
@@ -173,6 +189,14 @@ class SearchViewModel @Inject constructor(
                 thumbnail = track.thumbnail,
                 duration = track.duration
             )
+        }
+    }
+
+    fun toggleDownload(track: Track) {
+        if (_uiState.value.downloadedTrackIds.contains(track.videoId)) {
+            offlineRepository.removeDownloadedTrack(track.videoId)
+        } else if (!_uiState.value.downloadingTrackIds.contains(track.videoId)) {
+            offlineRepository.downloadTrack(track)
         }
     }
 }

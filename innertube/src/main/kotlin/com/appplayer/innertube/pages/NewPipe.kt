@@ -132,7 +132,11 @@ object NewPipeUtils {
      *   - Uses withJavaScriptPlayerCacheRecovery for automatic cache recovery on stale JS player.
      *   - Applies sp param fallback to "signature" (not requiring it to be present).
      */
-    fun getStreamUrl(format: PlayerResponse.Format, videoId: String): Result<String> {
+    fun getStreamUrl(
+        format: PlayerResponse.Format,
+        videoId: String,
+        gvsPoToken: String? = null
+    ): Result<String> {
         try {
             val directUrl = format.url
             if (directUrl != null) {
@@ -143,7 +147,7 @@ object NewPipeUtils {
                     } else {
                         directUrl
                     }
-                return Result.success(resolvedDirectUrl)
+                return Result.success(appendGvsPoToken(resolvedDirectUrl, gvsPoToken))
             }
 
             val cipherString =
@@ -168,12 +172,19 @@ object NewPipeUtils {
             val resolvedUrl =
                 getUrlWithThrottlingParameterDeobfuscated(videoId, urlBuilder.buildString())
 
-            return Result.success(resolvedUrl)
+            return Result.success(appendGvsPoToken(resolvedUrl, gvsPoToken))
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Exception) {
             return Result.failure(error)
         }
+    }
+
+    private fun appendGvsPoToken(url: String, gvsPoToken: String?): String {
+        val token = gvsPoToken?.takeIf { it.isNotBlank() } ?: return url
+        if (url.contains("pot=")) return url
+        val separator = if (url.contains("?")) "&" else "?"
+        return "$url${separator}pot=$token"
     }
 
     private fun getUrlWithThrottlingParameterDeobfuscated(
